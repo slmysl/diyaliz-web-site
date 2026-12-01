@@ -15,8 +15,8 @@
             @foreach($doctors as $doc)
                 <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div class="aspect-[4/3] bg-slate-100">
-                        @if($doc->photoUrl)
-                            <img src="{{ $doc->photoUrl }}" alt="{{ $doc->name }}" class="h-full w-full object-cover">
+                        @if($doc->imageUrl)
+                            <img src="{{ $doc->imageUrl }}" alt="{{ $doc->name }}" class="h-full w-full object-cover">
                         @else
                             <div class="flex h-full items-center justify-center text-4xl font-bold text-slate-300">{{ mb_substr($doc->name, 0, 1) }}</div>
                         @endif

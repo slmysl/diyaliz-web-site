@@ -14,9 +14,9 @@
         <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             @foreach($posts as $post)
                 <a href="{{ route('site.blog.show', $post->slug) }}" class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md">
-                    @if($post->coverImageUrl)
+                    @if($post->coverImage)
                         <div class="aspect-[16/10] overflow-hidden bg-slate-100">
-                            <img src="{{ $post->coverImageUrl }}" alt="{{ $post->title }}" class="h-full w-full object-cover transition duration-300 group-hover:scale-105">
+                            <img src="{{ $post->coverImage }}" alt="{{ $post->title }}" class="h-full w-full object-cover transition duration-300 group-hover:scale-105">
                         </div>
                     @endif
                     <div class="p-6">

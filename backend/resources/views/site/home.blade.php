@@ -54,8 +54,8 @@
             @foreach($doctors as $doc)
                 <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div class="aspect-[4/3] bg-slate-100">
-                        @if($doc->photoUrl)
-                            <img src="{{ $doc->photoUrl }}" alt="{{ $doc->name }}" class="h-full w-full object-cover">
+                        @if($doc->imageUrl)
+                            <img src="{{ $doc->imageUrl }}" alt="{{ $doc->name }}" class="h-full w-full object-cover">
                         @else
                             <div class="flex h-full items-center justify-center text-3xl font-bold text-slate-300">{{ mb_substr($doc->name, 0, 1) }}</div>
                         @endif
@@ -86,9 +86,9 @@
     <div class="mt-8 grid gap-6 md:grid-cols-3">
         @foreach($posts as $post)
             <a href="{{ route('site.blog.show', $post->slug) }}" class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md">
-                @if($post->coverImageUrl)
+                @if($post->coverImage)
                     <div class="aspect-[16/10] overflow-hidden bg-slate-100">
-                        <img src="{{ $post->coverImageUrl }}" alt="{{ $post->title }}" class="h-full w-full object-cover transition duration-300 group-hover:scale-105">
+                        <img src="{{ $post->coverImage }}" alt="{{ $post->title }}" class="h-full w-full object-cover transition duration-300 group-hover:scale-105">
                     </div>
                 @endif
                 <div class="p-5">

@@ -1,6 +1,6 @@
 @extends('layouts.site')
-@section('title', ($post->seoTitle ?: $post->title) . ' | Afyon Can Diyaliz')
-@section('description', $post->seoDescription ?: $post->excerpt ?: $post->title)
+@section('title', $post->title . ' | Afyon Can Diyaliz')
+@section('description', $post->metaDescription ?: $post->excerpt ?: $post->title)
 @section('content')
 <article class="mx-auto max-w-4xl px-5 py-12 lg:px-8">
     <a href="{{ route('site.blog') }}" class="text-sm font-bold text-[#0a3a82] hover:underline">← Tüm Blog Yazıları</a>
@@ -8,9 +8,9 @@
     @if($post->publishedAt)
         <p class="mt-2 text-xs text-slate-500">{{ \Carbon\Carbon::parse($post->publishedAt)->format('d.m.Y') }}</p>
     @endif
-    @if($post->coverImageUrl)
+    @if($post->coverImage)
         <div class="mt-6 overflow-hidden rounded-2xl">
-            <img src="{{ $post->coverImageUrl }}" alt="{{ $post->title }}" class="w-full object-cover">
+            <img src="{{ $post->coverImage }}" alt="{{ $post->title }}" class="w-full object-cover">
         </div>
     @endif
     <div class="prose prose-slate mt-8 max-w-none leading-7 text-slate-700">
