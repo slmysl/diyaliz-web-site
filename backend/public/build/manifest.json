@@ -1,12 +1,18 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-DvWLPLrW.css",
+    "file": "assets/app-Df3wJQ0P.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
     "names": [
       "app.css"
     ]
+  },
+  "resources/js/admin-entry.tsx": {
+    "file": "assets/admin-entry-B5ibDV3a.js",
+    "name": "admin-entry",
+    "src": "resources/js/admin-entry.tsx",
+    "isEntry": true
   },
   "resources/js/app.js": {
     "file": "assets/app-Bwn9szyo.js",

@@ -54,46 +54,46 @@ class AdminWebController extends Controller
 
     public function dashboard(): View
     {
-        return view('admin.dashboard');
+        return view('admin.spa', ['page' => 'dashboard']);
     }
 
     public function appointments(): View
     {
-        return view('admin.appointments');
+        return view('admin.spa', ['page' => 'appointments']);
     }
 
     public function doctors(): View
     {
-        return view('admin.doctors');
+        return view('admin.spa', ['page' => 'doctors']);
     }
 
     public function blog(): View
     {
-        return view('admin.blog');
+        return view('admin.spa', ['page' => 'blog']);
     }
 
     public function gallery(): View
     {
-        return view('admin.gallery');
+        return view('admin.spa', ['page' => 'gallery']);
     }
 
     public function faq(): View
     {
-        return view('admin.faq');
+        return view('admin.spa', ['page' => 'faq']);
     }
 
     public function settings(): View
     {
-        return view('admin.settings');
+        return view('admin.spa', ['page' => 'settings']);
     }
 
     public function users(): View
     {
-        return view('admin.users');
+        return view('admin.spa', ['page' => 'users']);
     }
 
     public function profile(): View
     {
-        return view('admin.profile');
+        return view('admin.spa', ['page' => 'profile']);
     }
 }
