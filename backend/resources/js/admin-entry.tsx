@@ -17,6 +17,9 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
     if (url.startsWith('/api/') || url.startsWith('/sanctum/')) {
         const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+        // /api/admin/logout yalnızca ayrı bir ön yüz kaynağını kabul eder (eski Next.js kurulumu);
+        // panel Laravel'den sunulduğunda çıkış, CSRF korumalı web rotasından yapılır.
+        if (url === '/api/admin/logout') return logoutThroughWebRoute(csrf);
         const headers = new Headers(init?.headers || {});
         if (!headers.has('X-CSRF-TOKEN') && csrf) headers.set('X-CSRF-TOKEN', csrf);
         if (!headers.has('X-Requested-With')) headers.set('X-Requested-With', 'XMLHttpRequest');
@@ -25,6 +28,21 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     }
     return originalFetch(input, init);
 };
+
+async function logoutThroughWebRoute(csrf: string): Promise<Response> {
+    const json = (body: object, status: number) =>
+        new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+    const response = await originalFetch('/admin/cikis', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
+    });
+    if (response.ok) return json({ success: true }, 200);
+    if (response.status === 419) {
+        return json({ success: false, error: 'Oturum süresi dolmuş. Sayfayı yenileyip tekrar deneyin.' }, 419);
+    }
+    return json({ success: false, error: 'Çıkış yapılırken bir hata oluştu.' }, response.status);
+}
 
 type BootUser = {
     id: string;
