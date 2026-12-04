@@ -7,9 +7,14 @@ use PHPUnit\Framework\TestCase;
 
 class HtmlSanitizerTest extends TestCase
 {
+    protected function sanitizer(): HtmlSanitizer
+    {
+        return new HtmlSanitizer();
+    }
+
     private function clean(string $html): string
     {
-        return (new HtmlSanitizer())->clean($html);
+        return $this->sanitizer()->clean($html);
     }
 
     public function test_keeps_allowed_formatting(): void

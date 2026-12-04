@@ -33,6 +33,17 @@ class HtmlSanitizer
             return '';
         }
 
+        return $this->useModernParser() ? $this->cleanWithHtml5Parser($html) : $this->cleanWithLegacyParser($html);
+    }
+
+    /** PHP 8.4+ HTML5 ayrıştırıcısı varsa onu kullan; yoksa \DOMDocument (libxml) yolu. */
+    protected function useModernParser(): bool
+    {
+        return class_exists(HTMLDocument::class);
+    }
+
+    private function cleanWithHtml5Parser(string $html): string
+    {
         $source = HTMLDocument::createFromString('<!DOCTYPE html><body>'.$html, LIBXML_NOERROR);
         $target = HTMLDocument::createFromString('<!DOCTYPE html><body></body>', LIBXML_NOERROR);
 
@@ -45,14 +56,40 @@ class HtmlSanitizer
         return $target->body->innerHTML;
     }
 
-    private function copyChildren(Node $from, Node $into, HTMLDocument $doc): void
+    /** PHP < 8.4: libxml HTML ayrıştırıcısı; UTF-8 bildirimi Türkçe karakterleri korur. */
+    private function cleanWithLegacyParser(string $html): string
+    {
+        $source = new \DOMDocument('1.0', 'UTF-8');
+        $flags = LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD | LIBXML_NOERROR | LIBXML_NOWARNING;
+        if (! $source->loadHTML('<?xml encoding="UTF-8"><body>'.$html.'</body>', $flags)) {
+            return '';
+        }
+        $body = $source->getElementsByTagName('body')->item(0);
+        if ($body === null) {
+            return '';
+        }
+
+        $target = new \DOMDocument('1.0', 'UTF-8');
+        $container = $target->appendChild($target->createElement('body'));
+        $this->copyChildren($body, $container, $target);
+
+        $out = '';
+        foreach ($container->childNodes as $child) {
+            $out .= $target->saveHTML($child);
+        }
+
+        return $out;
+    }
+
+    /** İzin listesi yürüyüşü; iki ayrıştırıcının düğümleri için ortak. */
+    private function copyChildren(Node|\DOMNode $from, Node|\DOMNode $into, HTMLDocument|\DOMDocument $doc): void
     {
         foreach ($from->childNodes as $child) {
             if ($child->nodeType === XML_TEXT_NODE || $child->nodeType === XML_CDATA_SECTION_NODE) {
                 $into->appendChild($doc->createTextNode($child->nodeValue ?? ''));
                 continue;
             }
-            if (! $child instanceof Element) {
+            if (! $child instanceof Element && ! $child instanceof \DOMElement) {
                 continue; // yorum, işlem yönergesi vb.
             }
 
@@ -72,7 +109,7 @@ class HtmlSanitizer
         }
     }
 
-    private function copyAttributes(Element $from, Element $to, string $tag): void
+    private function copyAttributes(Element|\DOMElement $from, Element|\DOMElement $to, string $tag): void
     {
         if ($tag === 'a') {
             $href = trim((string) $from->getAttribute('href'));
