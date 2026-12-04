@@ -9,9 +9,10 @@ type Props = {
   onChange: (url: string | null) => void;
   disabled?: boolean;
   hint?: string;
+  note?: string;
 };
 
-export default function ImageUploadField({ label, value, uploadUrl, onChange, disabled = false, hint }: Props) {
+export default function ImageUploadField({ label, value, uploadUrl, onChange, disabled = false, hint, note }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -91,6 +92,7 @@ export default function ImageUploadField({ label, value, uploadUrl, onChange, di
         </div>
       </div>
       {hint && <p className="mt-2 text-xs text-slate-400">{hint}</p>}
+      {note && <p role="status" className="mt-2 text-xs font-medium text-amber-700">{note}</p>}
       {error && <p role="alert" className="mt-2 text-xs font-medium text-red-600">{error}</p>}
     </div>
   );

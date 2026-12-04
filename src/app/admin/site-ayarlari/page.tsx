@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import AdminShell from "../AdminShell";
 import ImageUploadField from "@/components/admin/ImageUploadField";
 import { DEFAULT_SITE_NAME } from "@/lib/admin-brand";
@@ -50,6 +50,7 @@ type SettingsForm = {
   centersIntro: string;
 };
 
+const UPLOAD_NOTE = "Görsel yüklendi. Değişikliğin sitede görünmesi için Ayarları kaydet'e basın.";
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const emptyFeatures = (): Feature[] => [0, 1, 2].map(() => ({ title: "", text: "" }));
 
@@ -114,6 +115,8 @@ export default function SiteSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [baseline, setBaseline] = useState<SettingsForm>(initialForm);
+  const [uploaded, setUploaded] = useState<Record<string, boolean>>({});
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
   useEffect(() => {
@@ -123,6 +126,7 @@ export default function SiteSettingsPage() {
         if (!active) return;
         setError("");
         setForm(toForm(settings));
+        setBaseline(toForm(settings));
         setLastUpdated(settings.updatedAt ?? null);
       })
       .catch((err: unknown) => {
@@ -136,6 +140,23 @@ export default function SiteSettingsPage() {
       active = false;
     };
   }, []);
+
+  const dirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(baseline), [form, baseline]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty]);
+
+  const onImage = (field: "logoUrl" | "heroImageUrl" | "faviconUrl", url: string | null) => {
+    updateField(field, url);
+    setUploaded((u) => ({ ...u, [field]: url !== null }));
+  };
 
   const updateField = <K extends keyof SettingsForm>(field: K, value: SettingsForm[K]) => {
     setForm((current) => ({
@@ -203,6 +224,8 @@ export default function SiteSettingsPage() {
       }
 
       setSuccess("Site ayarları başarıyla kaydedildi.");
+      setBaseline(form);
+      setUploaded({});
       setLastUpdated(data.settings.updatedAt ?? null);
     } catch (err) {
       setError(
@@ -369,7 +392,8 @@ export default function SiteSettingsPage() {
                   label="Logo"
                   value={form.logoUrl}
                   uploadUrl="/api/admin/site-settings/upload"
-                  onChange={(url) => updateField("logoUrl", url)}
+                  onChange={(url) => onImage("logoUrl", url)}
+                  note={uploaded.logoUrl ? UPLOAD_NOTE : undefined}
                   disabled={saving}
                   hint="Boş bırakılırsa nötr bir logo işareti kullanılır."
                 />
@@ -377,7 +401,8 @@ export default function SiteSettingsPage() {
                   label="Ana sayfa görseli"
                   value={form.heroImageUrl}
                   uploadUrl="/api/admin/site-settings/upload"
-                  onChange={(url) => updateField("heroImageUrl", url)}
+                  onChange={(url) => onImage("heroImageUrl", url)}
+                  note={uploaded.heroImageUrl ? UPLOAD_NOTE : undefined}
                   disabled={saving}
                   hint="Boş bırakılırsa ana renkten bir degrade zemin kullanılır."
                 />
@@ -385,7 +410,8 @@ export default function SiteSettingsPage() {
                   label="Favicon"
                   value={form.faviconUrl}
                   uploadUrl="/api/admin/site-settings/upload"
-                  onChange={(url) => updateField("faviconUrl", url)}
+                  onChange={(url) => onImage("faviconUrl", url)}
+                  note={uploaded.faviconUrl ? UPLOAD_NOTE : undefined}
                   disabled={saving}
                 />
                 <FormField label="Ana renk">
