@@ -26,4 +26,15 @@ class SiteImagePathTest extends TestCase
         $this->assertFalse(SiteImagePath::isValid(null));
         $this->assertFalse(SiteImagePath::isValid(5));
     }
+
+    public function test_page_prefixes(): void
+    {
+        $p = SiteImagePath::PAGE_PREFIXES;
+        $this->assertTrue(SiteImagePath::isValid('/uploads/pages/' . str_repeat('a', 32) . '.webp', $p));
+        $this->assertTrue(SiteImagePath::isValid('/images/x.png', $p));
+        $this->assertFalse(SiteImagePath::isValid('/uploads/branding/x.webp', $p));
+        $this->assertFalse(SiteImagePath::isValid('/media/pages/x.webp', $p));
+        $this->assertFalse(SiteImagePath::isValid('/uploads/pages/', $p));
+        $this->assertFalse(SiteImagePath::isValid('/uploads/pages/../x.webp', $p));
+    }
 }

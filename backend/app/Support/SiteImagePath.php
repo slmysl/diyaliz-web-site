@@ -10,7 +10,9 @@ final class SiteImagePath
 {
     public const PREFIXES = ['/uploads/branding/', '/images/'];
 
-    public static function isValid(mixed $path): bool
+    public const PAGE_PREFIXES = ['/uploads/pages/', '/images/'];
+
+    public static function isValid(mixed $path, array $prefixes = self::PREFIXES): bool
     {
         if (! is_string($path) || $path === '' || strlen($path) > 500) {
             return false;
@@ -18,7 +20,7 @@ final class SiteImagePath
         if (str_contains($path, '..') || str_contains(substr($path, 1), '//') || preg_match('/[\s?#\x5c]/u', $path)) {
             return false;
         }
-        foreach (self::PREFIXES as $prefix) {
+        foreach ($prefixes as $prefix) {
             if (str_starts_with($path, $prefix) && strlen($path) > strlen($prefix)) {
                 return true;
             }
