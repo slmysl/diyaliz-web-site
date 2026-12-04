@@ -35,7 +35,7 @@ class SiteSettingsBrandingApiTest extends TestCase
         return AdminUser::create(['name' => 'Synthetic Admin', 'email' => uniqid('branding-', true).'@example.invalid', 'passwordHash' => Hash::make('synthetic-password-123'), 'role' => $role, 'isActive' => true]);
     }
 
-    private function put(array $data)
+    private function putSettings(array $data)
     {
         return $this->actingAs($this->admin(), 'sanctum')->putJson('/api/admin/site-settings', ['siteName' => 'Test Merkezi'] + $data, self::HEADERS);
     }
@@ -49,7 +49,7 @@ class SiteSettingsBrandingApiTest extends TestCase
     public function test_branding_fields_are_saved_and_returned(): void
     {
         $features = [['title' => 'A', 'text' => 'a'], ['title' => 'B', 'text' => 'b'], ['title' => 'C', 'text' => 'c']];
-        $this->put(['city' => 'Afyon', 'brandColor' => '#0A3A82', 'heroTitle' => 'Başlık', 'seoDescription' => 'Açıklama', 'heroEyebrow' => 'Üst', 'heroText' => 'Metin', 'centersIntro' => 'Giriş', 'features' => $features, 'logoUrl' => '/images/afyoncan-logo.png'])
+        $this->putSettings(['city' => 'Afyon', 'brandColor' => '#0A3A82', 'heroTitle' => 'Başlık', 'seoDescription' => 'Açıklama', 'heroEyebrow' => 'Üst', 'heroText' => 'Metin', 'centersIntro' => 'Giriş', 'features' => $features, 'logoUrl' => '/images/afyoncan-logo.png'])
             ->assertOk()->assertJsonPath('settings.brandColor', '#0a3a82');
         $this->getJson('/api/admin/site-settings', self::HEADERS)->assertOk()
             ->assertJsonPath('settings.city', 'Afyon')->assertJsonPath('settings.heroTitle', 'Başlık')
@@ -58,22 +58,22 @@ class SiteSettingsBrandingApiTest extends TestCase
 
     public function test_low_contrast_color_is_rejected_with_spec_message(): void
     {
-        $this->put(['brandColor' => '#ffff00'])->assertStatus(400)
+        $this->putSettings(['brandColor' => '#ffff00'])->assertStatus(400)
             ->assertJsonPath('error', 'Seçilen renk beyaz zemin üzerinde okunaklı değil. Daha koyu bir renk seçin.');
     }
 
     public function test_invalid_values_are_rejected(): void
     {
-        $this->put(['brandColor' => 'red'])->assertStatus(400);
-        $this->put(['features' => [['title' => 'A', 'text' => 'a'], ['title' => 'B', 'text' => 'b']]])->assertStatus(400);
-        $this->put(['logoUrl' => 'https://evil.test/x.png'])->assertStatus(400);
-        $this->put(['heroImageUrl' => '/images/../secret.png'])->assertStatus(400);
-        $this->put(['heroTitle' => str_repeat('a', 161)])->assertStatus(400);
+        $this->putSettings(['brandColor' => 'red'])->assertStatus(400);
+        $this->putSettings(['features' => [['title' => 'A', 'text' => 'a'], ['title' => 'B', 'text' => 'b']]])->assertStatus(400);
+        $this->putSettings(['logoUrl' => 'https://evil.test/x.png'])->assertStatus(400);
+        $this->putSettings(['heroImageUrl' => '/images/../secret.png'])->assertStatus(400);
+        $this->putSettings(['heroTitle' => str_repeat('a', 161)])->assertStatus(400);
     }
 
     public function test_blank_values_become_null_and_default_applies(): void
     {
-        $this->put(['logoUrl' => '', 'brandColor' => '', 'city' => ' '])->assertOk()
+        $this->putSettings(['logoUrl' => '', 'brandColor' => '', 'city' => ' '])->assertOk()
             ->assertJsonPath('settings.logoUrl', null)->assertJsonPath('settings.brandColor', '#0a3a82');
     }
 
