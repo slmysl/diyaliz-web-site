@@ -1,7 +1,7 @@
 @extends('layouts.site')
-@section('title', 'Randevu Al | Afyon Can Diyaliz')
+@section('title', 'Randevu Al | ' . ($siteSettings['siteName'] ?? 'Diyaliz Merkezi'))
 @section('content')
-<section class="bg-[#071d35] py-14 text-white">
+<section class="bg-[color:var(--brand-dark)] py-14 text-white">
     <div class="mx-auto max-w-7xl px-5 lg:px-8">
         <h1 class="text-3xl font-extrabold sm:text-4xl">Online Randevu Talebi</h1>
         <p class="mt-3 max-w-2xl text-blue-100/85">Düzenli veya misafir diyaliz randevusu için formu doldurun, ekibimiz sizi en kısa sürede arasın.</p>
@@ -34,7 +34,7 @@
             <label class="block text-sm font-semibold text-slate-700">Notunuz</label>
             <textarea name="notes" rows="3" placeholder="Seans tercihiniz, misafir hasta bilgisi vb." class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm"></textarea>
         </div>
-        <button type="submit" class="w-full rounded-full bg-[#0a3a82] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#082d66]">Randevu Talebi Gönder</button>
+        <button type="submit" class="w-full rounded-full bg-[color:var(--brand)] px-6 py-3 text-sm font-bold text-white transition hover:bg-[color:var(--brand-dark)]">Randevu Talebi Gönder</button>
     </form>
 </section>
 @endsection

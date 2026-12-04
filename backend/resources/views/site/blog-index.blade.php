@@ -1,7 +1,7 @@
 @extends('layouts.site')
-@section('title', 'Blog | Afyon Can Diyaliz')
+@section('title', 'Blog | ' . ($siteSettings['siteName'] ?? 'Diyaliz Merkezi'))
 @section('content')
-<section class="bg-[#071d35] py-14 text-white">
+<section class="bg-[color:var(--brand-dark)] py-14 text-white">
     <div class="mx-auto max-w-7xl px-5 lg:px-8">
         <h1 class="text-3xl font-extrabold sm:text-4xl">Sağlık Rehberi & Blog</h1>
         <p class="mt-3 max-w-2xl text-blue-100/85">Diyaliz tedavisi, böbrek sağlığı ve beslenme hakkında bilgilendirici içerikler.</p>
@@ -20,11 +20,11 @@
                         </div>
                     @endif
                     <div class="p-6">
-                        <h2 class="text-lg font-bold text-slate-900 group-hover:text-[#0a3a82]">{{ $post->title }}</h2>
+                        <h2 class="text-lg font-bold text-slate-900 group-hover:text-[color:var(--brand)]">{{ $post->title }}</h2>
                         @if($post->excerpt)
                             <p class="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{{ $post->excerpt }}</p>
                         @endif
-                        <span class="mt-4 inline-block text-xs font-bold text-[#0a3a82]">Devamını Oku →</span>
+                        <span class="mt-4 inline-block text-xs font-bold text-[color:var(--brand)]">Devamını Oku →</span>
                     </div>
                 </a>
             @endforeach

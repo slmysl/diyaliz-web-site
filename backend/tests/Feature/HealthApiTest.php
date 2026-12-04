@@ -12,7 +12,7 @@ class HealthApiTest extends TestCase
             ->assertOk()
             ->assertExactJson([
                 'status' => 'ok',
-                'application' => 'Afyon Can Diyaliz',
+                'application' => config('app.name'),
             ]);
     }
 }

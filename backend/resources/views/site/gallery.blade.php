@@ -1,7 +1,7 @@
 @extends('layouts.site')
-@section('title', 'Galeri | Afyon Can Diyaliz')
+@section('title', 'Galeri | ' . ($siteSettings['siteName'] ?? 'Diyaliz Merkezi'))
 @section('content')
-<section class="bg-[#071d35] py-14 text-white">
+<section class="bg-[color:var(--brand-dark)] py-14 text-white">
     <div class="mx-auto max-w-7xl px-5 lg:px-8">
         <h1 class="text-3xl font-extrabold sm:text-4xl">Galeri</h1>
         <p class="mt-3 max-w-2xl text-blue-100/85">Merkezimizden, diyaliz salonlarımızdan ve bekleme alanlarımızdan görüntüler.</p>

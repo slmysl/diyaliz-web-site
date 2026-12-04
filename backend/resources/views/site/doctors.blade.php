@@ -1,7 +1,7 @@
 @extends('layouts.site')
-@section('title', 'Doktorlarımız | Afyon Can Diyaliz')
+@section('title', 'Doktorlarımız | ' . ($siteSettings['siteName'] ?? 'Diyaliz Merkezi'))
 @section('content')
-<section class="bg-[#071d35] py-14 text-white">
+<section class="bg-[color:var(--brand-dark)] py-14 text-white">
     <div class="mx-auto max-w-7xl px-5 lg:px-8">
         <h1 class="text-3xl font-extrabold sm:text-4xl">Doktorlarımız</h1>
         <p class="mt-3 max-w-2xl text-blue-100/85">Deneyimli ve uzman hekim kadromuzla güvenli diyaliz hizmeti sunuyoruz.</p>
@@ -22,7 +22,7 @@
                         @endif
                     </div>
                     <div class="p-6">
-                        <div class="text-xs font-bold uppercase tracking-wide text-[#0a3a82]">{{ $doc->title }}</div>
+                        <div class="text-xs font-bold uppercase tracking-wide text-[color:var(--brand)]">{{ $doc->title }}</div>
                         <h2 class="mt-1 text-lg font-extrabold text-slate-900">{{ $doc->name }}</h2>
                         @if($doc->specialty)
                             <div class="mt-1 text-sm font-medium text-slate-500">{{ $doc->specialty }}</div>

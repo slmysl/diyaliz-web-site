@@ -27,7 +27,7 @@ use App\Http\Controllers\Api\V1\Admin\MyPermissionsController;
 Route::get('/health', function () {
     return response()->json([
         'status' => 'ok',
-        'application' => 'Afyon Can Diyaliz',
+        'application' => config('app.name'),
     ]);
 });
 

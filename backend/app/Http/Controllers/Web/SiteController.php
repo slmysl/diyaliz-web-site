@@ -5,24 +5,64 @@ namespace App\Http\Controllers\Web;
 use App\Enums\BlogPostStatus;
 use App\Http\Controllers\Controller;
 use App\Models\BlogPost;
+use App\Models\Center;
 use App\Models\Diagram;
 use App\Models\Doctor;
 use App\Models\FAQ;
 use App\Models\GalleryImage;
+use App\Models\Page;
 use App\Models\SiteSettings;
+use App\Services\HtmlSanitizer;
+use App\Support\BrandColor;
+use App\Support\SiteDefaults;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class SiteController extends Controller
 {
+    /** Birleştirilmiş site ayarları (+ koyu marka tonu); DB yoksa varsayılanlar. */
     private function siteSettings(): array
     {
         try {
-            $settings = SiteSettings::query()->first();
-            return $settings ? $settings->toArray() : [];
+            $stored = SiteSettings::query()->first()?->toArray() ?? [];
         } catch (\Throwable) {
-            return [];
+            $stored = [];
         }
+
+        $merged = SiteDefaults::merge($stored);
+        foreach (['phone', 'email', 'address', 'mapUrl', 'workingHours'] as $key) {
+            $value = is_string($stored[$key] ?? null) ? trim($stored[$key]) : '';
+            $merged[$key] = $value !== '' ? $value : null;
+        }
+        $merged['brandDark'] = BrandColor::dark(BrandColor::normalize($merged['brandColor']) ?? BrandColor::DEFAULT);
+
+        return $merged;
+    }
+
+    /** İçerik sayfası; kayıt yoksa veya DB'ye ulaşılamazsa varsayılan metin. */
+    private function pageData(string $slug): array
+    {
+        $default = SiteDefaults::page($slug);
+        try {
+            $row = Page::where('slug', $slug)->first();
+        } catch (\Throwable) {
+            return $default;
+        }
+        if (! $row) {
+            return $default;
+        }
+
+        return [
+            'title' => $row->title,
+            'intro' => $row->intro,
+            'bodyHtml' => app(HtmlSanitizer::class)->clean((string) $row->bodyHtml),
+            'imageUrl' => $row->imageUrl,
+        ];
+    }
+
+    private function contentPage(string $slug): View
+    {
+        return view('site.page', ['siteSettings' => $this->siteSettings(), 'page' => $this->pageData($slug)]);
     }
 
     public function home(): View
@@ -42,17 +82,17 @@ class SiteController extends Controller
 
     public function about(): View
     {
-        return view('site.about', ['siteSettings' => $this->siteSettings()]);
+        return $this->contentPage('hakkimizda');
     }
 
     public function mission(): View
     {
-        return view('site.mission', ['siteSettings' => $this->siteSettings()]);
+        return $this->contentPage('misyon-vizyon');
     }
 
     public function goals(): View
     {
-        return view('site.goals', ['siteSettings' => $this->siteSettings()]);
+        return $this->contentPage('amac-hedefler');
     }
 
     public function activity(): View
@@ -93,7 +133,13 @@ class SiteController extends Controller
 
     public function centers(): View
     {
-        return view('site.centers', ['siteSettings' => $this->siteSettings()]);
+        try {
+            $centers = Center::query()->orderBy('sortOrder')->orderBy('name')->get();
+        } catch (\Throwable) {
+            $centers = collect();
+        }
+
+        return view('site.centers', ['siteSettings' => $this->siteSettings(), 'centers' => $centers]);
     }
 
     public function gallery(): View
