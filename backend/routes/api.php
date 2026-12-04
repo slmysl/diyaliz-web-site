@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Public\ContactController;
 use App\Http\Controllers\Api\V1\Public\ContentController;
 use App\Http\Controllers\Api\V1\Admin\AppointmentController;
 use App\Http\Controllers\Api\V1\Admin\DoctorController;
+use App\Http\Controllers\Api\V1\Admin\DiagramController;
 use App\Http\Controllers\Api\V1\Admin\FaqController;
 use App\Http\Controllers\Api\V1\Admin\AdminUserController;
 use App\Http\Controllers\Api\V1\Admin\RolePermissionController;
@@ -55,6 +56,8 @@ Route::prefix('admin')->middleware('auth:sanctum')->group(function (): void {
     Route::post('/faq', [FaqController::class, 'store']);
     Route::patch('/faq/{id}', [FaqController::class, 'update']);
     Route::delete('/faq/{id}', [FaqController::class, 'destroy']);
+    Route::get('/diagrams', [DiagramController::class, 'index']);
+    Route::put('/diagrams/{slug}', [DiagramController::class, 'update']);
     Route::get('/users', [AdminUserController::class, 'index']);
     Route::post('/users', [AdminUserController::class, 'store']);
     Route::patch('/users/{id}', [AdminUserController::class, 'update']);

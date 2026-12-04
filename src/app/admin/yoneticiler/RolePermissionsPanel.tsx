@@ -93,6 +93,14 @@ const GROUPS: PermissionGroup[] = [
       { key: "site-settings.edit", label: "Site ayarlarını değiştirme" },
     ],
   },
+  {
+    title: "Şema Yönetimi",
+    description: "Kurumsal faaliyet ve organizasyon şemaları.",
+    items: [
+      { key: "diagrams.view", label: "Şemaları görüntüleme" },
+      { key: "diagrams.edit", label: "Şemaları düzenleme" },
+    ],
+  },
 ];
 
 function createEmptyPermissions(): PermissionMap {

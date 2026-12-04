@@ -50,6 +50,10 @@ export const ADMIN_PERMISSIONS = {
     "site-settings.view",
     "site-settings.edit",
   ],
+  diagrams: [
+    "diagrams.view",
+    "diagrams.edit",
+  ],
 } as const;
 
 export type AdminPermission =

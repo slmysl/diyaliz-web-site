@@ -15,6 +15,7 @@ final class AdminPermissionService
         'blog.view', 'blog.create', 'blog.edit', 'blog.publish', 'blog.delete', 'blog.upload', 'blog.generate', 'blog.analyze',
         'gallery.view', 'gallery.create', 'gallery.edit', 'gallery.delete', 'gallery.upload',
         'faq.view', 'faq.create', 'faq.edit', 'faq.delete', 'site-settings.view', 'site-settings.edit',
+        'diagrams.view', 'diagrams.edit',
     ];
 
     public function allows(AdminUser $admin, string $permission): bool
