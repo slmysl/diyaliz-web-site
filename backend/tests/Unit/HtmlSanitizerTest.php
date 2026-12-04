@@ -61,6 +61,17 @@ class HtmlSanitizerTest extends TestCase
         $this->assertStringNotContainsString('target', $this->clean('<a href="/x" target="_top">m</a>'));
     }
 
+    public function test_rejects_protocol_relative_and_backslash_hrefs(): void
+    {
+        // Tarayıcılar "\" karakterini "/" sayar, sekme/satır sonunu URL'den siler: hepsi //evil.com olur.
+        foreach (['//evil.com', '/\\evil.com', '/\\/evil.com', "/\t/evil.com", "/\n/evil.com"] as $bad) {
+            $out = $this->clean('<a href="'.$bad.'">metin</a>');
+            $this->assertStringNotContainsString('href', $out, $bad);
+            $this->assertStringContainsString('metin', $out);
+        }
+        $this->assertStringContainsString('href="/a\b"', $this->clean('<a href="/a\b">m</a>'));
+    }
+
     public function test_keeps_only_text_align_style(): void
     {
         $this->assertStringContainsString('<p style="text-align:center">x</p>', $this->clean('<p style="text-align: center; color:red">x</p>'));

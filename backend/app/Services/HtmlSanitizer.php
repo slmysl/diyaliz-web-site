@@ -25,7 +25,8 @@ class HtmlSanitizer
 
     private const ALIGN_VALUES = ['left', 'center', 'right', 'justify'];
 
-    private const SAFE_HREF = '#^(https?:|mailto:|tel:|/(?!/)|\#)#i';
+    /** Göreli yol "/" ile başlar ama "//" veya "/\" değil (tarayıcılar "\" karakterini "/" sayar). */
+    private const SAFE_HREF = '#^(https?:|mailto:|tel:|/(?![/\x5c])|\#)#i';
 
     public function clean(string $html): string
     {
@@ -113,7 +114,8 @@ class HtmlSanitizer
     {
         if ($tag === 'a') {
             $href = trim((string) $from->getAttribute('href'));
-            if ($href !== '' && preg_match(self::SAFE_HREF, $href) === 1) {
+            // Kontrol karakterleri (sekme, satır sonu) tarayıcıda silinir ve "/<sekme>/x" → "//x" olur: reddet.
+            if ($href !== '' && preg_match(self::SAFE_HREF, $href) === 1 && preg_match('/[\x00-\x1f\x7f]/', $href) !== 1) {
                 $to->setAttribute('href', $href);
                 $to->setAttribute('rel', 'noopener noreferrer');
                 if (strtolower(trim((string) $from->getAttribute('target'))) === '_blank') {
