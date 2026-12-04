@@ -13,6 +13,12 @@ class AdminDiagramsApiTest extends TestCase
 {
     use DatabaseTransactions;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Diagram::query()->delete();
+    }
+
     public function test_list_requires_auth(): void
     {
         $this->getJson('/api/admin/diagrams')->assertUnauthorized();

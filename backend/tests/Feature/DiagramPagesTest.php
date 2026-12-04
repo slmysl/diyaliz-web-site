@@ -36,6 +36,17 @@ class DiagramPagesTest extends TestCase
             ->assertSee('data-diagram', false);
     }
 
+    public function test_page_heading_uses_diagram_title(): void
+    {
+        $this->diagram('faaliyet', 'horizontal', 'KÖK', 'ALT');
+        Diagram::where('slug', 'faaliyet')->update(['title' => 'SKS Faaliyet Şeması']);
+
+        $this->get('/kurumsal-faaliyet-semasi')
+            ->assertOk()
+            ->assertSee('<h1 class="text-3xl font-extrabold sm:text-4xl">SKS Faaliyet Şeması</h1>', false)
+            ->assertSee('<title>SKS Faaliyet Şeması |', false);
+    }
+
     public function test_pages_show_placeholder_without_record(): void
     {
         $this->get('/kurumsal-faaliyet-semasi')->assertOk()->assertSee('Şema henüz hazırlanmadı.');
