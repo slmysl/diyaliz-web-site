@@ -65,6 +65,7 @@ class AfyoncanBackfillTest extends TestCase
     public function test_other_site_name_writes_nothing(): void
     {
         $this->reset();
+        config(['app.url' => 'https://baska-merkez.example']);
         $this->row(['siteName' => 'Başka Diyaliz']);
 
         $this->run_();
@@ -73,6 +74,22 @@ class AfyoncanBackfillTest extends TestCase
         $this->assertNull(SiteSettings::find('main')->faviconUrl);
         $this->assertSame(0, Page::query()->count());
         $this->assertSame(0, Center::query()->count());
+    }
+
+    public function test_afyoncan_host_fills_empty_fields_even_when_site_name_differs(): void
+    {
+        $this->reset();
+        config(['app.url' => 'https://afyoncandiyaliz.com']);
+        $this->row(['siteName' => 'Afyon Can Diyaliz Merkezi']);
+
+        $this->run_();
+
+        $s = SiteSettings::find('main');
+        $this->assertSame('Afyon Can Diyaliz Merkezi', $s->siteName);
+        $this->assertSame('/images/afyoncan-logo.png', $s->logoUrl);
+        $this->assertSame('/images/hero.jpg', $s->heroImageUrl);
+        $this->assertSame('0 272 213 30 09', $s->phone);
+        $this->assertSame(3, Page::query()->count());
     }
 
     public function test_running_twice_does_not_duplicate(): void

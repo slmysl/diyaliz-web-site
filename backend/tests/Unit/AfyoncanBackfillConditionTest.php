@@ -43,8 +43,14 @@ class AfyoncanBackfillConditionTest extends TestCase
             'null' => [null, false, null, false],
             'row afyon' => [$n, true, 'https://baska.example', true],
             'row other' => ['Başka', true, 'https://baska.example', false],
-            'row other, afyon url' => ['Başka', true, 'https://afyoncandiyaliz.com', false],
-            'row null name' => [null, true, 'https://afyoncandiyaliz.com', false],
+            'row other, afyon url' => ['Başka', true, 'https://afyoncandiyaliz.com', true],
+            'row other, afyon www url' => ['Başka', true, 'https://www.afyoncandiyaliz.com', true],
+            'row null name, afyon url' => [null, true, 'https://afyoncandiyaliz.com', true],
+            'row null name, other url' => [null, true, 'https://baska.example', false],
+            'row other, lookalike url' => ['Başka', true, 'https://notafyoncandiyaliz.com', false],
+            'row other, suffix trick' => ['Başka', true, 'https://afyoncandiyaliz.com.evil.test', false],
+            'row other, empty url' => ['Başka', true, '', false],
+            'row lookalike name' => ['Afyon Can Diyaliz ', true, 'https://baska.example', false],
         ];
     }
 }

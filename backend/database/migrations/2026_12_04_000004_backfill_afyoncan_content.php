@@ -47,13 +47,21 @@ return new class extends Migration
         }
     }
 
-    /** Saf karar: bu kurulum mevcut Afyon Can kurulumu mu? */
+    /**
+     * Saf karar: bu kurulum mevcut Afyon Can kurulumu mu?
+     * Kayıtlı ad "Afyon Can Diyaliz" ise ya da APP_URL Afyon Can alan adıysa (kayıttan bağımsız) evet.
+     */
     public static function shouldBackfill(?string $storedSiteName, bool $rowExists, ?string $appUrl): bool
     {
-        if ($rowExists) {
-            return $storedSiteName === 'Afyon Can Diyaliz';
+        if ($rowExists && $storedSiteName === 'Afyon Can Diyaliz') {
+            return true;
         }
 
+        return self::isAfyoncanHost($appUrl);
+    }
+
+    private static function isAfyoncanHost(?string $appUrl): bool
+    {
         $url = trim((string) $appUrl);
         if ($url === '') {
             return false;
