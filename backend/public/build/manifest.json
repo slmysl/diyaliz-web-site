@@ -1,10 +1,10 @@
 {
-  "_render-DnRmVuTL.js": {
-    "file": "assets/render-DnRmVuTL.js",
+  "_render-fzGWOfyS.js": {
+    "file": "assets/render-fzGWOfyS.js",
     "name": "render"
   },
   "resources/css/app.css": {
-    "file": "assets/app-WtAZ0lV-.css",
+    "file": "assets/app-2kXWjjKQ.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -13,21 +13,21 @@
     ]
   },
   "resources/js/admin-entry.tsx": {
-    "file": "assets/admin-entry-C9BIlTqh.js",
+    "file": "assets/admin-entry-BdO52xf0.js",
     "name": "admin-entry",
     "src": "resources/js/admin-entry.tsx",
     "isEntry": true,
     "imports": [
-      "_render-DnRmVuTL.js"
+      "_render-fzGWOfyS.js"
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-C5vGeJwg.js",
+    "file": "assets/app-CBoBWeMn.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "imports": [
-      "_render-DnRmVuTL.js"
+      "_render-fzGWOfyS.js"
     ]
   }
 }

@@ -162,9 +162,13 @@ export function layoutDiagram(
         const parent = byId.get(p.node.id)!;
         const kids = p.children.map((c) => byId.get(c.node.id)!);
         if (horizontal) {
+            // Önce sütunun sağ kenarına kadar düz çıkış: köşegen çizgi yalnızca sütunlar arası boşlukta
+            // kalır, aynı sütundaki daha geniş bir kardeş kutunun arkasından geçmez.
             const px = parent.x + parent.w;
             const py = parent.y + parent.h / 2;
-            const d = kids.map((k) => `M${r(px)},${r(py)}L${r(k.x)},${r(k.y + k.h / 2)}`).join('');
+            const columnRight = levelStart[p.depth] + levelSize[p.depth];
+            const stub = columnRight > px ? `H${r(columnRight)}` : '';
+            const d = kids.map((k) => `M${r(px)},${r(py)}${stub}L${r(k.x)},${r(k.y + k.h / 2)}`).join('');
             edges.push({ d, dashed: false, color: parent.color });
         } else {
             const px = parent.x + parent.w / 2;
