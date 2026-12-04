@@ -366,8 +366,6 @@ export default function YoneticilerPage({ adminRole }: { adminRole: "SUPER_ADMIN
     <AdminShell
       title="Yöneticiler"
       description="Yönetim paneli kullanıcılarını ve yetkilerini buradan kontrol edebilirsiniz."
-      adminName={canManage ? "Süper Yönetici" : "Yönetici"}
-      roleLabel={adminRole}
     >
       <div className="space-y-7">
 

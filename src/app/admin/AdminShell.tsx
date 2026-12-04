@@ -27,6 +27,18 @@ const navigation = [
   { label: "Yöneticiler", href: "/admin/yoneticiler", icon: Users },
   { label: "Profilim", href: "/admin/profilim", icon: Users },
 ];
+function readBootUser(): { name: string | null; role: AdminRole | null } {
+  if (typeof document === "undefined") return { name: null, role: null };
+  try {
+    const raw = document.getElementById("admin-root")?.getAttribute("data-user");
+    const user = raw ? JSON.parse(raw) : null;
+    const name = typeof user?.name === "string" && user.name.trim() ? user.name.trim() : null;
+    return { name, role: isAdminRole(user?.role) ? user.role : null };
+  } catch {
+    return { name: null, role: null };
+  }
+}
+
 export default function AdminShell({
   children,
   title,
@@ -41,7 +53,10 @@ export default function AdminShell({
   roleLabel?: string;
 }) {
   const pathname = usePathname();
-  const [adminRole, setAdminRole] = useState<AdminRole | null>(null);
+  // Laravel paneli oturum bilgisini #admin-root üzerinde verir; varsa ilk çizimde onu kullan.
+  const [bootUser] = useState(readBootUser);
+  const [adminRole, setAdminRole] = useState<AdminRole | null>(bootUser.role);
+  const [profileName, setProfileName] = useState<string | null>(bootUser.name);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,7 +66,10 @@ export default function AdminShell({
         const response = await fetch("/api/admin/profile", { cache: "no-store" });
         const result = await response.json();
         const role = result?.success ? result.profile?.role : null;
-        if (!cancelled) setAdminRole(isAdminRole(role) ? role : null);
+        const name = result?.success ? result.profile?.name : null;
+        if (cancelled) return;
+        setAdminRole(isAdminRole(role) ? role : null);
+        if (typeof name === "string" && name.trim()) setProfileName(name.trim());
       } catch {
         if (!cancelled) setAdminRole(null);
       }
@@ -64,6 +82,8 @@ export default function AdminShell({
   }, []);
 
   const roleBadgeLabel = getAdminRoleLabel(adminRole);
+  const displayName = profileName ?? adminName;
+  const displayRole = roleBadgeLabel ?? getAdminRoleLabel(roleLabel) ?? roleLabel;
 
   const visibleNavigation = navigation.filter(
     (item) => item.href !== "/admin/yoneticiler" || adminRole === "ADMIN" || adminRole === "SUPER_ADMIN",
@@ -105,8 +125,8 @@ export default function AdminShell({
         </nav>
         <div className="border-t border-slate-100 p-4">
           <div className="rounded-xl bg-slate-50 p-3">
-            <p className="truncate text-sm font-semibold">{adminName}</p>
-            <p className="mt-1 text-xs text-slate-500">{roleLabel}</p>
+            <p className="truncate text-sm font-semibold">{displayName}</p>
+            <p className="mt-1 text-xs text-slate-500">{displayRole}</p>
           </div>
         </div>
       </aside>
@@ -130,7 +150,7 @@ export default function AdminShell({
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2 sm:flex-nowrap sm:gap-3">
               <div className="hidden text-right sm:block">
-                <p className="text-sm font-semibold">{adminName}</p>
+                <p className="text-sm font-semibold">{displayName}</p>
               </div>
               {roleBadgeLabel && (
                 <span
