@@ -83,6 +83,7 @@ return new class extends Migration
                 'siteName' => 'Afyon Can Diyaliz',
                 'logoUrl' => '/images/afyoncan-logo.png',
                 'heroImageUrl' => '/images/hero.jpg',
+                'faviconUrl' => '/images/afyoncan-favicon.ico',
                 'brandColor' => '#0a3a82',
                 'city' => 'Afyonkarahisar',
                 'phone' => '0 272 213 30 09',

@@ -12,7 +12,6 @@
     $mapUrl = trim($siteSettings['mapUrl'] ?? '') ?: ($address !== '' ? 'https://www.google.com/maps/dir/?api=1&destination=' . urlencode($address) : '');
     $city = trim($cfg['city'] ?? '');
     $logo = $cfg['logoUrl'] ?: '/images/logo-placeholder.svg';
-    $favicon = $cfg['faviconUrl'] ?: '/favicon.ico';
     $metaDescription = $cfg['seoDescription'];
 @endphp
 <head>
@@ -22,7 +21,7 @@
     <title>@yield('title', $siteName . ' | Güvenli ve Konforlu Diyaliz')</title>
     <meta name="description" content="@yield('description', $metaDescription)">
     <link rel="canonical" href="{{ url()->current() }}">
-    <link rel="icon" href="{{ $favicon }}">
+    @include('partials.favicon', ['faviconUrl' => $cfg['faviconUrl']])
     <style>:root{--brand:{{ $brand }};--brand-dark:{{ $brandDark }}}</style>
     <meta property="og:title" content="@yield('title', $siteName)">
     <meta property="og:description" content="@yield('description', $metaDescription)">

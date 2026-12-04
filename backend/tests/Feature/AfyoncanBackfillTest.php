@@ -39,6 +39,7 @@ class AfyoncanBackfillTest extends TestCase
         $s = SiteSettings::find('main');
         $this->assertSame('0 555 000 00 00', $s->phone);
         $this->assertSame('/images/afyoncan-logo.png', $s->logoUrl);
+        $this->assertSame('/images/afyoncan-favicon.ico', $s->faviconUrl);
         $this->assertSame('Afyonkarahisar', $s->city);
         $this->assertCount(3, $s->features);
         $this->assertSame(3, Page::query()->count());
@@ -69,6 +70,7 @@ class AfyoncanBackfillTest extends TestCase
         $this->run_();
 
         $this->assertNull(SiteSettings::find('main')->logoUrl);
+        $this->assertNull(SiteSettings::find('main')->faviconUrl);
         $this->assertSame(0, Page::query()->count());
         $this->assertSame(0, Center::query()->count());
     }

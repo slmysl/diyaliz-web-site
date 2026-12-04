@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @php($brand = \App\Support\SiteBrand::get())
     <title>Yönetici Girişi | {{ $brand['siteName'] }}</title>
-    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    @include('partials.favicon', ['faviconUrl' => $brand['faviconUrl']])
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-full items-center justify-center bg-[#071d35] p-4">

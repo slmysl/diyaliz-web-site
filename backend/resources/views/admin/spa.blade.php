@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @php($brand = \App\Support\SiteBrand::get())
     <title>Yönetim Paneli | {{ $brand['siteName'] }}</title>
-    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    @include('partials.favicon', ['faviconUrl' => $brand['faviconUrl']])
     @vite(['resources/css/app.css', 'resources/js/admin-entry.tsx'])
 </head>
 <body class="min-h-full bg-[#f5f7fb] text-slate-900">

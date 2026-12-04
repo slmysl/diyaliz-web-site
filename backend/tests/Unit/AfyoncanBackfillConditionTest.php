@@ -12,6 +12,15 @@ class AfyoncanBackfillConditionTest extends TestCase
         return require dirname(__DIR__, 2).'/database/migrations/2026_12_04_000004_backfill_afyoncan_content.php';
     }
 
+    public function test_content_sets_the_moved_afyoncan_favicon(): void
+    {
+        $url = $this->migration()::content()['settings']['faviconUrl'] ?? null;
+
+        $this->assertSame('/images/afyoncan-favicon.ico', $url);
+        $this->assertFileExists(dirname(__DIR__, 2).'/public'.$url);
+        $this->assertTrue(\App\Support\SiteImagePath::isValid($url));
+    }
+
     #[DataProvider('cases')]
     public function test_should_backfill(?string $name, bool $row, ?string $url, bool $expected): void
     {
