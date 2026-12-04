@@ -14,7 +14,7 @@
         </div>
     @endif
     <div class="prose prose-slate mt-8 max-w-none leading-7 text-slate-700">
-        {!! $post->content !!}
+        {!! app(\App\Services\HtmlSanitizer::class)->clean($post->content) !!}
     </div>
 </article>
 
