@@ -34,3 +34,27 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Yeni merkez kurulumu
+
+Her diyaliz şirketi kendi alan adı, klasörü, veritabanı ve `.env` dosyasıyla ayrı bir kurulumdur. Uygulama `backend/` klasöründeki Laravel projesidir.
+
+1. Kodu sunucudaki yeni klasöre kopyalayın (`backend/` klasörünün web kökü olarak `backend/public` gösterilmelidir).
+2. `backend/.env.example` dosyasını `backend/.env` olarak kopyalayıp şunları doldurun:
+   - `APP_URL` (sitenin tam adresi, örn. `https://ornek-diyaliz.com`)
+   - `DB_*` (yeni, boş bir MySQL veritabanı)
+   - `APP_KEY` için: `php artisan key:generate`
+3. Bağımlılıkları kurun: `composer install --no-dev --optimize-autoloader`
+4. Kurulum komutunu çalıştırın: `php artisan site:install`
+   - Tabloları oluşturur, varsayılan şemaları yükler, tarafsız site ayarlarını yazar.
+   - Süper yönetici yoksa ad, e-posta ve şifre (en az 12 karakter) sorar. Etkileşimsiz çalıştırılırsa (`--no-interaction`) yönetici oluşturmaz; sonra komutu bayraksız tekrar çalıştırmanız yeterlidir. Komut tekrar çalıştırılabilir, mevcut veriyi bozmaz.
+5. `/admin` adresinden giriş yapıp içeriği doldurun:
+   - **Site Ayarları**: site adı, logo, ana sayfa görseli, ana renk, iletişim bilgileri.
+   - **Sayfalar**: Hakkımızda, Misyon ve Vizyon, Amaç ve Hedefler.
+   - **Merkezler**: şirketin merkezleri.
+   - **Şemalar**: kurumsal faaliyet ve organizasyon şemaları.
+   - **Rol İzinleri**: diğer yöneticilerin yetkileri.
+
+## Mevcut Afyon Can kurulumunu güncelleme
+
+`git pull` ardından `php artisan migrate --force` çalıştırın. Bu işlem, bugünkü Afyon Can içeriğini (logo, ana sayfa metinleri, sayfalar, merkezler, iletişim bilgileri) bir kez veritabanına işler; dolu hiçbir alanın üzerine yazmaz, site görünümü aynı kalır.
