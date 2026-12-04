@@ -39,6 +39,7 @@ Route::prefix('admin')->group(function (): void {
         Route::get('/blog', [AdminWebController::class, 'blog'])->name('admin.blog');
         Route::get('/galeri', [AdminWebController::class, 'gallery'])->name('admin.gallery');
         Route::get('/sss', [AdminWebController::class, 'faq'])->name('admin.faq');
+        Route::get('/semalar', [AdminWebController::class, 'diagrams'])->name('admin.diagrams');
         Route::get('/site-ayarlari', [AdminWebController::class, 'settings'])->name('admin.settings');
         Route::get('/yoneticiler', [AdminWebController::class, 'users'])->name('admin.users');
         Route::get('/profilim', [AdminWebController::class, 'profile'])->name('admin.profile');
