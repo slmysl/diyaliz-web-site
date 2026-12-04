@@ -87,6 +87,16 @@ class AdminWebController extends Controller
         return view('admin.spa', ['page' => 'diagrams']);
     }
 
+    public function pages(): View
+    {
+        return view('admin.spa', ['page' => 'pages']);
+    }
+
+    public function centers(): View
+    {
+        return view('admin.spa', ['page' => 'centers']);
+    }
+
     public function settings(): View
     {
         return view('admin.spa', ['page' => 'settings']);

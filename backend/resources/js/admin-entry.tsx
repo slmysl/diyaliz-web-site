@@ -7,6 +7,8 @@ import BlogPage from '@/app/admin/blog/page';
 import GaleriPage from '@/app/admin/galeri/page';
 import SssPage from '@/app/admin/sss/page';
 import SemalarPage from '@/app/admin/semalar/page';
+import SayfalarPage from '@/app/admin/sayfalar/page';
+import MerkezlerPage from '@/app/admin/merkezler/page';
 import SiteAyarlariPage from '@/app/admin/site-ayarlari/page';
 import AdminUsersClient from '@/app/admin/yoneticiler/AdminUsersClient';
 import ProfileForm from '@/app/admin/profilim/ProfileForm';
@@ -156,6 +158,8 @@ if (rootEl) {
     else if (page === 'gallery') content = <GaleriPage />;
     else if (page === 'faq') content = <SssPage />;
     else if (page === 'diagrams') content = <SemalarPage />;
+    else if (page === 'pages') content = <SayfalarPage />;
+    else if (page === 'centers') content = <MerkezlerPage />;
     else if (page === 'settings') content = <SiteAyarlariPage />;
     else if (page === 'users') {
         // AdminUsersClient ve ProfileForm kendi AdminShell'lerini çizer; burada tekrar sarmalanmaz.

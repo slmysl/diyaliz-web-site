@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { readAdminBrand } from "@/lib/admin-brand";
 import AdminShell from "../AdminShell";
 import RolePermissionsPanel from "./RolePermissionsPanel";
 import {
@@ -543,7 +544,7 @@ export default function YoneticilerPage({ adminRole }: { adminRole: "SUPER_ADMIN
               </p>
             </div>
             <span className="text-xs font-medium text-slate-400">
-              Afyon Can Diyaliz
+              {readAdminBrand().siteName}
             </span>
           </div>
 
@@ -820,7 +821,7 @@ export default function YoneticilerPage({ adminRole }: { adminRole: "SUPER_ADMIN
                   onChange={(event) =>
                     setForm({ ...form, email: event.target.value })
                   }
-                  placeholder="ornek@afyoncandiyaliz.com"
+                  placeholder="ornek@ornekdiyaliz.com"
                   className="h-12 w-full rounded-xl border border-slate-200 px-4 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
               </div>

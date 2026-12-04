@@ -4,7 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Yönetim Paneli | Afyon Can Diyaliz</title>
+    @php($brand = \App\Support\SiteBrand::get())
+    <title>Yönetim Paneli | {{ $brand['siteName'] }}</title>
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
     @vite(['resources/css/app.css', 'resources/js/admin-entry.tsx'])
 </head>
@@ -12,6 +13,7 @@
     <div
         id="admin-root"
         data-page="{{ $page }}"
+        data-brand="{{ json_encode($brand) }}"
         data-user="{{ json_encode([
             'id' => auth()->user()?->id ?? '',
             'name' => auth()->user()?->name ?? 'Yönetici',

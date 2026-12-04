@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { readAdminBrand } from "@/lib/admin-brand";
 import AdminBrandLogo from "@/components/admin/AdminBrandLogo";
 import {
   Activity,
@@ -626,7 +627,7 @@ export default async function AdminDashboardPage() {
 
           <footer className="flex flex-col gap-2 border-t border-slate-200 pt-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
             <span>
-              {siteSettings?.siteName ?? "Afyon Can Diyaliz"} · Yönetim Paneli
+              {siteSettings?.siteName ?? readAdminBrand().siteName} · Yönetim Paneli
             </span>
             <span>Yetki: {roleLabel}</span>
           </footer>

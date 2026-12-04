@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import {
   CalendarDays,
   CircleHelp,
+  Building2,
+  FileStack,
   FileText,
   Images,
   LayoutDashboard,
@@ -16,6 +18,7 @@ import {
 import type { ReactNode } from "react";
 import LogoutButton from "./LogoutButton";
 import AdminBrandLogo from "@/components/admin/AdminBrandLogo";
+import { readAdminBrand } from "@/lib/admin-brand";
 import { getAdminRoleLabel, isAdminRole, type AdminRole } from "@/lib/admin-role-label";
 const navigation = [
   { label: "Genel Bakış", href: "/admin", icon: LayoutDashboard },
@@ -25,6 +28,8 @@ const navigation = [
   { label: "Galeri", href: "/admin/galeri", icon: Images },
   { label: "Sıkça Sorulan Sorular", href: "/admin/sss", icon: CircleHelp },
   { label: "Şemalar", href: "/admin/semalar", icon: Network },
+  { label: "Sayfalar", href: "/admin/sayfalar", icon: FileStack },
+  { label: "Merkezler", href: "/admin/merkezler", icon: Building2 },
   { label: "Site Ayarları", href: "/admin/site-ayarlari", icon: Settings },
   { label: "Yöneticiler", href: "/admin/yoneticiler", icon: Users },
   { label: "Profilim", href: "/admin/profilim", icon: Users },
@@ -57,6 +62,7 @@ export default function AdminShell({
   const pathname = usePathname();
   // Laravel paneli oturum bilgisini #admin-root üzerinde verir; varsa ilk çizimde onu kullan.
   const [bootUser] = useState(readBootUser);
+  const [brand] = useState(readAdminBrand);
   const [adminRole, setAdminRole] = useState<AdminRole | null>(bootUser.role);
   const [profileName, setProfileName] = useState<string | null>(bootUser.name);
 
@@ -142,7 +148,7 @@ export default function AdminShell({
               />
               <div className="min-w-0">
                 <p className="text-xs text-slate-500">
-                  Afyon Can Diyaliz / Yönetim Paneli
+                  {brand.siteName} / Yönetim Paneli
                 </p>
                 <h1 className="mt-1 text-xl font-bold tracking-tight">{title}</h1>
                 {description && (
@@ -169,7 +175,7 @@ export default function AdminShell({
         <main className="mx-auto max-w-[1600px] space-y-7 p-5 sm:p-8">
           {children}
           <footer className="border-t border-slate-200 pt-5 text-xs text-slate-500">
-            Afyon Can Diyaliz · Yönetim Paneli
+            {brand.siteName} · Yönetim Paneli
           </footer>
         </main>
       </div>

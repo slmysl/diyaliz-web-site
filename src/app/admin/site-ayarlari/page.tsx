@@ -3,6 +3,8 @@
 
 import { useEffect, useState } from "react";
 import AdminShell from "../AdminShell";
+import ImageUploadField from "@/components/admin/ImageUploadField";
+import { DEFAULT_SITE_NAME } from "@/lib/admin-brand";
 
 type SiteSettings = {
   id: string;
@@ -12,8 +14,21 @@ type SiteSettings = {
   address: string | null;
   mapUrl: string | null;
   workingHours: string | null;
+  city: string | null;
+  logoUrl: string | null;
+  heroImageUrl: string | null;
+  faviconUrl: string | null;
+  brandColor: string;
+  seoDescription: string | null;
+  heroEyebrow: string | null;
+  heroTitle: string | null;
+  heroText: string | null;
+  features: { title: string; text: string }[];
+  centersIntro: string | null;
   updatedAt: string;
 };
+
+type Feature = { title: string; text: string };
 
 type SettingsForm = {
   siteName: string;
@@ -22,16 +37,67 @@ type SettingsForm = {
   address: string;
   mapUrl: string;
   workingHours: string;
+  city: string;
+  logoUrl: string | null;
+  heroImageUrl: string | null;
+  faviconUrl: string | null;
+  brandColor: string;
+  seoDescription: string;
+  heroEyebrow: string;
+  heroTitle: string;
+  heroText: string;
+  features: Feature[];
+  centersIntro: string;
 };
 
+const HEX = /^#[0-9a-fA-F]{6}$/;
+const emptyFeatures = (): Feature[] => [0, 1, 2].map(() => ({ title: "", text: "" }));
+
 const initialForm: SettingsForm = {
-  siteName: "Afyon Can Diyaliz",
+  siteName: DEFAULT_SITE_NAME,
   phone: "",
   email: "",
   address: "",
   mapUrl: "",
   workingHours: "",
+  city: "",
+  logoUrl: null,
+  heroImageUrl: null,
+  faviconUrl: null,
+  brandColor: "#0a3a82",
+  seoDescription: "",
+  heroEyebrow: "",
+  heroTitle: "",
+  heroText: "",
+  features: emptyFeatures(),
+  centersIntro: "",
 };
+
+function toForm(settings: SiteSettings): SettingsForm {
+  const features = emptyFeatures().map((blank, i) => ({
+    title: settings.features?.[i]?.title ?? blank.title,
+    text: settings.features?.[i]?.text ?? blank.text,
+  }));
+  return {
+    siteName: settings.siteName ?? "",
+    phone: settings.phone ?? "",
+    email: settings.email ?? "",
+    address: settings.address ?? "",
+    mapUrl: settings.mapUrl ?? "",
+    workingHours: settings.workingHours ?? "",
+    city: settings.city ?? "",
+    logoUrl: settings.logoUrl ?? null,
+    heroImageUrl: settings.heroImageUrl ?? null,
+    faviconUrl: settings.faviconUrl ?? null,
+    brandColor: settings.brandColor ?? "#0a3a82",
+    seoDescription: settings.seoDescription ?? "",
+    heroEyebrow: settings.heroEyebrow ?? "",
+    heroTitle: settings.heroTitle ?? "",
+    heroText: settings.heroText ?? "",
+    features,
+    centersIntro: settings.centersIntro ?? "",
+  };
+}
 
 async function fetchSiteSettings(): Promise<SiteSettings> {
   const response = await fetch("/api/admin/site-settings", { cache: "no-store" });
@@ -56,14 +122,7 @@ export default function SiteSettingsPage() {
       .then((settings) => {
         if (!active) return;
         setError("");
-        setForm({
-          siteName: settings.siteName ?? "",
-          phone: settings.phone ?? "",
-          email: settings.email ?? "",
-          address: settings.address ?? "",
-          mapUrl: settings.mapUrl ?? "",
-          workingHours: settings.workingHours ?? "",
-        });
+        setForm(toForm(settings));
         setLastUpdated(settings.updatedAt ?? null);
       })
       .catch((err: unknown) => {
@@ -78,10 +137,17 @@ export default function SiteSettingsPage() {
     };
   }, []);
 
-  const updateField = (field: keyof SettingsForm, value: string) => {
+  const updateField = <K extends keyof SettingsForm>(field: K, value: SettingsForm[K]) => {
     setForm((current) => ({
       ...current,
       [field]: value,
+    }));
+  };
+
+  const updateFeature = (index: number, key: keyof Feature, value: string) => {
+    setForm((current) => ({
+      ...current,
+      features: current.features.map((f, i) => (i === index ? { ...f, [key]: value } : f)),
     }));
   };
 
@@ -93,6 +159,11 @@ export default function SiteSettingsPage() {
 
     if (!form.siteName.trim()) {
       setError("Site adı zorunludur.");
+      return;
+    }
+
+    if (!HEX.test(form.brandColor.trim())) {
+      setError("Ana renk #rrggbb biçiminde olmalıdır (örn. #0a3a82).");
       return;
     }
 
@@ -111,6 +182,17 @@ export default function SiteSettingsPage() {
           address: form.address,
           mapUrl: form.mapUrl,
           workingHours: form.workingHours,
+          city: form.city,
+          logoUrl: form.logoUrl,
+          heroImageUrl: form.heroImageUrl,
+          faviconUrl: form.faviconUrl,
+          brandColor: form.brandColor.trim().toLowerCase(),
+          seoDescription: form.seoDescription,
+          heroEyebrow: form.heroEyebrow,
+          heroTitle: form.heroTitle,
+          heroText: form.heroText,
+          features: form.features,
+          centersIntro: form.centersIntro,
         }),
       });
 
@@ -128,6 +210,7 @@ export default function SiteSettingsPage() {
           ? err.message
           : "Kaydetme sırasında bir hata oluştu.",
       );
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setSaving(false);
     }
@@ -190,7 +273,7 @@ export default function SiteSettingsPage() {
                     onChange={(event) =>
                       updateField("siteName", event.target.value)
                     }
-                    placeholder="Afyon Can Diyaliz"
+                    placeholder="Örn. Örnek Diyaliz Merkezi"
                     className={inputClass}
                   />
                 </FormField>
@@ -216,7 +299,7 @@ export default function SiteSettingsPage() {
                     onChange={(event) =>
                       updateField("email", event.target.value)
                     }
-                    placeholder="info@afyoncandiyaliz.com"
+                    placeholder="info@ornekdiyaliz.com"
                     className={inputClass}
                   />
                 </FormField>
@@ -274,6 +357,166 @@ export default function SiteSettingsPage() {
                 <p className="mt-2 text-xs text-slate-400">
                   Satır satır yazabilirsiniz. Girilen satır sonları korunur.
                 </p>
+              </FormField>
+            </SettingsSection>
+
+            <SettingsSection
+              title="Marka"
+              description="Logo, görseller, ana renk ve arama motoru açıklaması."
+            >
+              <div className="grid gap-6 md:grid-cols-2">
+                <ImageUploadField
+                  label="Logo"
+                  value={form.logoUrl}
+                  uploadUrl="/api/admin/site-settings/upload"
+                  onChange={(url) => updateField("logoUrl", url)}
+                  disabled={saving}
+                  hint="Boş bırakılırsa nötr bir logo işareti kullanılır."
+                />
+                <ImageUploadField
+                  label="Ana sayfa görseli"
+                  value={form.heroImageUrl}
+                  uploadUrl="/api/admin/site-settings/upload"
+                  onChange={(url) => updateField("heroImageUrl", url)}
+                  disabled={saving}
+                  hint="Boş bırakılırsa ana renkten bir degrade zemin kullanılır."
+                />
+                <ImageUploadField
+                  label="Favicon"
+                  value={form.faviconUrl}
+                  uploadUrl="/api/admin/site-settings/upload"
+                  onChange={(url) => updateField("faviconUrl", url)}
+                  disabled={saving}
+                />
+                <FormField label="Ana renk">
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="color"
+                      aria-label="Ana renk seçici"
+                      value={HEX.test(form.brandColor) ? form.brandColor.toLowerCase() : "#0a3a82"}
+                      onChange={(event) => updateField("brandColor", event.target.value)}
+                      className="h-11 w-14 cursor-pointer rounded-lg border border-slate-200 bg-white p-1"
+                    />
+                    <input
+                      type="text"
+                      maxLength={7}
+                      aria-label="Ana renk (hex)"
+                      value={form.brandColor}
+                      onChange={(event) => updateField("brandColor", event.target.value)}
+                      placeholder="#0a3a82"
+                      className={inputClass + " max-w-[9rem] font-mono"}
+                    />
+                    <span
+                      data-testid="color-swatch"
+                      aria-hidden="true"
+                      className="h-11 w-11 rounded-full border border-slate-200 shadow-inner"
+                      style={{ backgroundColor: HEX.test(form.brandColor) ? form.brandColor : "transparent" }}
+                    />
+                  </div>
+                  <p className="mt-2 text-xs text-slate-400">
+                    Beyaz zemin üzerinde okunaklı, yeterince koyu bir renk seçin.
+                  </p>
+                </FormField>
+                <FormField label="Şehir">
+                  <input
+                    type="text"
+                    maxLength={80}
+                    value={form.city}
+                    onChange={(event) => updateField("city", event.target.value)}
+                    placeholder="Örn. Ankara"
+                    className={inputClass}
+                  />
+                </FormField>
+                <div className="md:col-span-2">
+                  <FormField label="Arama motoru açıklaması">
+                    <textarea
+                      rows={3}
+                      maxLength={300}
+                      value={form.seoDescription}
+                      onChange={(event) => updateField("seoDescription", event.target.value)}
+                      className={inputClass + " resize-y"}
+                    />
+                  </FormField>
+                </div>
+              </div>
+            </SettingsSection>
+
+            <SettingsSection
+              title="Ana Sayfa"
+              description="Ana sayfanın üst bölümü ve üç öne çıkan kart."
+            >
+              <div className="grid gap-5 md:grid-cols-2">
+                <FormField label="Üst etiket">
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={form.heroEyebrow}
+                    onChange={(event) => updateField("heroEyebrow", event.target.value)}
+                    className={inputClass}
+                  />
+                </FormField>
+                <FormField label="Ana başlık">
+                  <input
+                    type="text"
+                    maxLength={160}
+                    value={form.heroTitle}
+                    onChange={(event) => updateField("heroTitle", event.target.value)}
+                    className={inputClass}
+                  />
+                </FormField>
+                <div className="md:col-span-2">
+                  <FormField label="Açıklama metni">
+                    <textarea
+                      rows={3}
+                      maxLength={500}
+                      value={form.heroText}
+                      onChange={(event) => updateField("heroText", event.target.value)}
+                      className={inputClass + " resize-y"}
+                    />
+                  </FormField>
+                </div>
+                {form.features.map((feature, index) => (
+                  <div key={index} className="rounded-xl border border-slate-200 p-4 md:col-span-2">
+                    <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
+                      Kart {index + 1}
+                    </p>
+                    <div className="space-y-3">
+                      <input
+                        type="text"
+                        maxLength={80}
+                        aria-label={`Kart ${index + 1} başlığı`}
+                        value={feature.title}
+                        onChange={(event) => updateFeature(index, "title", event.target.value)}
+                        placeholder="Başlık"
+                        className={inputClass}
+                      />
+                      <textarea
+                        rows={2}
+                        maxLength={300}
+                        aria-label={`Kart ${index + 1} metni`}
+                        value={feature.text}
+                        onChange={(event) => updateFeature(index, "text", event.target.value)}
+                        placeholder="Metin"
+                        className={inputClass + " resize-y"}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </SettingsSection>
+
+            <SettingsSection
+              title="Merkezlerimiz sayfası"
+              description="Merkezlerimiz sayfasının üstünde görünen açıklama. Merkezler Merkezler menüsünden yönetilir."
+            >
+              <FormField label="Üst açıklama">
+                <textarea
+                  rows={3}
+                  maxLength={500}
+                  value={form.centersIntro}
+                  onChange={(event) => updateField("centersIntro", event.target.value)}
+                  className={inputClass + " resize-y"}
+                />
               </FormField>
             </SettingsSection>
 

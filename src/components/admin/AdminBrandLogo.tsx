@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
+import { readAdminBrand } from "@/lib/admin-brand";
 
 type AdminBrandLogoProps = {
   className?: string;
@@ -12,14 +14,15 @@ export default function AdminBrandLogo({
   className = "w-[190px]",
   href,
 }: AdminBrandLogoProps) {
+  const [brand] = useState(readAdminBrand);
   const image = (
     <Image
-      src="/images/afyoncan-logo.png"
-      alt="Afyoncan Diyaliz Merkezi"
+      src={brand.logoUrl}
+      alt={brand.siteName}
       width={350}
       height={60}
       sizes="(max-width: 639px) 170px, 220px"
-      className={`h-auto max-w-full object-contain ${className}`}
+      className={`h-auto max-h-14 max-w-full object-contain ${className}`}
     />
   );
 

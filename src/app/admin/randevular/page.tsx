@@ -1,6 +1,7 @@
 "use client";
 
 import AdminShell from "../AdminShell";
+import { readAdminBrand, slugifyFilename } from "@/lib/admin-brand";
 import { useCallback, useEffect, useState } from "react";
 import {
   Activity,
@@ -229,7 +230,7 @@ export default function AppointmentsPage() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "afyon-can-randevular.xlsx";
+      link.download = `${slugifyFilename(readAdminBrand().siteName)}-randevular.xlsx`;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -426,7 +427,7 @@ export default function AppointmentsPage() {
         <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div>
             <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-blue-600">
-              <Activity size={15} /> Afyon Can Diyaliz
+              <Activity size={15} /> {readAdminBrand().siteName}
             </div>
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Randevu Yönetimi</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">

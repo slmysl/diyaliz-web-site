@@ -40,6 +40,8 @@ Route::prefix('admin')->group(function (): void {
         Route::get('/galeri', [AdminWebController::class, 'gallery'])->name('admin.gallery');
         Route::get('/sss', [AdminWebController::class, 'faq'])->name('admin.faq');
         Route::get('/semalar', [AdminWebController::class, 'diagrams'])->name('admin.diagrams');
+        Route::get('/sayfalar', [AdminWebController::class, 'pages'])->name('admin.pages');
+        Route::get('/merkezler', [AdminWebController::class, 'centers'])->name('admin.centers');
         Route::get('/site-ayarlari', [AdminWebController::class, 'settings'])->name('admin.settings');
         Route::get('/yoneticiler', [AdminWebController::class, 'users'])->name('admin.users');
         Route::get('/profilim', [AdminWebController::class, 'profile'])->name('admin.profile');

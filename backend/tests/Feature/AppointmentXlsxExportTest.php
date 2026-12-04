@@ -17,6 +17,6 @@ class AppointmentXlsxExportTest extends TestCase
     {
         Appointment::create(['fullName'=>'Synthetic Export Patient','phone'=>'05551234567','preferredDate'=>now()->toDateString(),'preferredTime'=>'10:30','status'=>AppointmentStatus::PENDING,'message'=>'=1+1']);
         $file=app(XlsxAppointmentExportService::class)->create('ALL','Synthetic Export');
-        try{$this->assertSame('afyon-can-randevular.xlsx',$file['filename']);$zip=new ZipArchive();$this->assertTrue($zip->open($file['path'])===true);$sheet=$zip->getFromName('xl/worksheets/sheet1.xml');$zip->close();$this->assertIsString($sheet);$this->assertStringContainsString('Randevu Durumu',$sheet);$this->assertStringContainsString('Synthetic Export Patient',$sheet);$this->assertStringContainsString('=1+1',$sheet);$this->assertStringContainsString('inlineStr',$sheet);}finally{@unlink($file['path']);}
+        try{$this->assertSame('diyaliz-merkezi-randevular.xlsx',$file['filename']);$zip=new ZipArchive();$this->assertTrue($zip->open($file['path'])===true);$sheet=$zip->getFromName('xl/worksheets/sheet1.xml');$zip->close();$this->assertIsString($sheet);$this->assertStringContainsString('Randevu Durumu',$sheet);$this->assertStringContainsString('Synthetic Export Patient',$sheet);$this->assertStringContainsString('=1+1',$sheet);$this->assertStringContainsString('inlineStr',$sheet);}finally{@unlink($file['path']);}
     }
 }

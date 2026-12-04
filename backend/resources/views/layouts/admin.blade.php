@@ -4,7 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Yönetim Paneli | Afyon Can Diyaliz')</title>
+    @php($brand = \App\Support\SiteBrand::get())
+    <title>@yield('title', 'Yönetim Paneli | '.$brand['siteName'])</title>
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('head')
@@ -19,6 +20,8 @@
         ['route' => 'admin.blog', 'label' => 'Blog Yazıları', 'href' => '/admin/blog'],
         ['route' => 'admin.gallery', 'label' => 'Galeri', 'href' => '/admin/galeri'],
         ['route' => 'admin.faq', 'label' => 'SSS', 'href' => '/admin/sss'],
+        ['route' => 'admin.pages', 'label' => 'Sayfalar', 'href' => '/admin/sayfalar'],
+        ['route' => 'admin.centers', 'label' => 'Merkezler', 'href' => '/admin/merkezler'],
         ['route' => 'admin.settings', 'label' => 'Site Ayarları', 'href' => '/admin/site-ayarlari'],
         ['route' => 'admin.users', 'label' => 'Yöneticiler', 'href' => '/admin/yoneticiler'],
         ['route' => 'admin.profile', 'label' => 'Profilim', 'href' => '/admin/profilim'],
@@ -28,7 +31,7 @@
 <div class="flex min-h-screen">
     <aside class="hidden w-64 shrink-0 flex-col bg-[#071d35] text-white lg:flex">
         <div class="flex h-16 items-center gap-3 border-b border-white/10 px-5">
-            <a href="/admin" class="text-base font-extrabold tracking-tight text-white">Afyon Can Diyaliz</a>
+            <a href="/admin" class="text-base font-extrabold tracking-tight text-white">{{ $brand['siteName'] }}</a>
         </div>
         <nav class="flex-1 space-y-1 p-3 text-sm font-medium">
             @foreach($navItems as $item)

@@ -4,7 +4,7 @@
     "name": "render"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CeBWcpYU.css",
+    "file": "assets/app-DljXiq2T.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -13,7 +13,7 @@
     ]
   },
   "resources/js/admin-entry.tsx": {
-    "file": "assets/admin-entry-C64nrw0Z.js",
+    "file": "assets/admin-entry-BpYsDYah.js",
     "name": "admin-entry",
     "src": "resources/js/admin-entry.tsx",
     "isEntry": true,

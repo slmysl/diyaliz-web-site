@@ -3,14 +3,15 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Yönetici Girişi | Afyon Can Diyaliz</title>
+    @php($brand = \App\Support\SiteBrand::get())
+    <title>Yönetici Girişi | {{ $brand['siteName'] }}</title>
     <link rel="icon" href="/favicon.ico" type="image/x-icon">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="flex min-h-full items-center justify-center bg-[#071d35] p-4">
     <div class="w-full max-w-md rounded-2xl bg-white p-8 shadow-2xl">
         <div class="text-center">
-            <img src="/images/afyoncan-logo.png" alt="Afyon Can Diyaliz" class="mx-auto h-12 object-contain">
+            <img src="{{ $brand['logoUrl'] }}" alt="{{ $brand['siteName'] }}" class="mx-auto h-12 object-contain">
             <h1 class="mt-4 text-xl font-extrabold text-slate-900">Yönetim Paneli Girişi</h1>
             <p class="mt-1 text-sm text-slate-500">Devam etmek için yönetici hesabınızla giriş yapın.</p>
         </div>
