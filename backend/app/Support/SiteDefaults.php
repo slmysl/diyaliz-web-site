@@ -88,7 +88,7 @@ final class SiteDefaults
             $value = $stored[$key] ?? null;
 
             if ($key === 'features') {
-                $result[$key] = is_array($value) && count($value) === 3 ? $value : $default;
+                $result[$key] = self::validFeatures($value) ? $value : $default;
                 continue;
             }
 
@@ -100,5 +100,26 @@ final class SiteDefaults
         }
 
         return $result;
+    }
+
+    private static function validFeatures(mixed $features): bool
+    {
+        if (! is_array($features) || count($features) !== 3 || ! array_is_list($features)) {
+            return false;
+        }
+
+        foreach ($features as $item) {
+            if (! is_array($item)) {
+                return false;
+            }
+            foreach (['title' => 80, 'text' => 300] as $field => $max) {
+                $v = $item[$field] ?? null;
+                if (! is_string($v) || trim($v) === '' || mb_strlen($v) > $max) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 }

@@ -36,6 +36,26 @@ class SiteDefaultsTest extends TestCase
         $this->assertSame(SiteDefaults::settings()['features'], $merged['features']);
     }
 
+    public function test_merge_malformed_or_associative_features_fall_back(): void
+    {
+        $default = SiteDefaults::settings()['features'];
+
+        $this->assertSame($default, SiteDefaults::merge(['features' => [[], 'x', ['title' => '']]])['features']);
+        $ok = ['title' => 'a', 'text' => 'b'];
+        $this->assertSame($default, SiteDefaults::merge(['features' => ['x' => $ok, 'y' => $ok, 'z' => $ok]])['features']);
+    }
+
+    public function test_merge_keeps_valid_features(): void
+    {
+        $valid = [
+            ['title' => 'A', 'text' => 'a'],
+            ['title' => 'B', 'text' => 'b'],
+            ['title' => 'C', 'text' => 'c'],
+        ];
+
+        $this->assertSame($valid, SiteDefaults::merge(['features' => $valid])['features']);
+    }
+
     public function test_pages_keys(): void
     {
         $this->assertSame(['hakkimizda', 'misyon-vizyon', 'amac-hedefler'], array_keys(SiteDefaults::PAGES));
