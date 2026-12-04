@@ -42,7 +42,9 @@ class SiteInstall extends Command
         if (AdminUser::query()->where('role', AdminRole::SUPER_ADMIN)->exists()) {
             $this->line('Süper yönetici zaten mevcut.');
         } elseif ($this->input->isInteractive()) {
-            $this->createSuperAdmin();
+            if (! $this->createSuperAdmin()) {
+                return self::FAILURE;
+            }
         } else {
             $this->warn('Süper yönetici oluşturulmadı (etkileşimsiz mod). Oluşturmak için komutu --no-interaction olmadan tekrar çalıştırın: php artisan site:install');
         }
@@ -52,40 +54,78 @@ class SiteInstall extends Command
         return self::SUCCESS;
     }
 
-    private function createSuperAdmin(): void
+    private const MAX_ATTEMPTS = 5;
+
+    private function abortInput(): bool
+    {
+        $this->error('Giriş alınamadı veya deneme sınırı aşıldı. Süper yönetici oluşturulmadı; komutu tekrar çalıştırın.');
+
+        return false;
+    }
+
+    private function createSuperAdmin(): bool
     {
         $this->line('Süper yönetici hesabı oluşturulacak.');
 
-        $name = '';
-        while (trim($name) === '') {
-            $name = (string) $this->ask('Ad Soyad');
-        }
-
-        $email = '';
-        while (filter_var($email, FILTER_VALIDATE_EMAIL) === false || AdminUser::query()->where('email', $email)->exists()) {
-            $email = trim((string) $this->ask('E-posta'));
-            if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-                $this->error('Geçerli bir e-posta adresi girin.');
-            } elseif (AdminUser::query()->where('email', $email)->exists()) {
-                $this->error('Bu e-posta adresi zaten kayıtlı.');
+        $name = null;
+        for ($i = 0; $i < self::MAX_ATTEMPTS && $name === null; $i++) {
+            $answer = $this->ask('Ad Soyad');
+            if ($answer === null) {
+                return $this->abortInput();
+            }
+            if (trim((string) $answer) !== '') {
+                $name = trim((string) $answer);
             }
         }
+        if ($name === null) {
+            return $this->abortInput();
+        }
 
-        while (true) {
-            $password = (string) $this->secret('Şifre (en az 12 karakter)');
-            if (mb_strlen($password) < 12) {
+        $email = null;
+        for ($i = 0; $i < self::MAX_ATTEMPTS && $email === null; $i++) {
+            $answer = $this->ask('E-posta');
+            if ($answer === null) {
+                return $this->abortInput();
+            }
+            $answer = trim((string) $answer);
+            if (filter_var($answer, FILTER_VALIDATE_EMAIL) === false) {
+                $this->error('Geçerli bir e-posta adresi girin.');
+            } elseif (AdminUser::query()->where('email', $answer)->exists()) {
+                $this->error('Bu e-posta adresi zaten kayıtlı.');
+            } else {
+                $email = $answer;
+            }
+        }
+        if ($email === null) {
+            return $this->abortInput();
+        }
+
+        $password = null;
+        for ($i = 0; $i < self::MAX_ATTEMPTS && $password === null; $i++) {
+            $first = $this->secret('Şifre (en az 12 karakter)');
+            if ($first === null) {
+                return $this->abortInput();
+            }
+            if (mb_strlen((string) $first) < 12) {
                 $this->error('Şifre en az 12 karakter olmalıdır.');
                 continue;
             }
-            if ($password !== (string) $this->secret('Şifre (tekrar)')) {
+            $second = $this->secret('Şifre (tekrar)');
+            if ($second === null) {
+                return $this->abortInput();
+            }
+            if ((string) $first !== (string) $second) {
                 $this->error('Şifreler eşleşmiyor, tekrar deneyin.');
                 continue;
             }
-            break;
+            $password = (string) $first;
+        }
+        if ($password === null) {
+            return $this->abortInput();
         }
 
         AdminUser::create([
-            'name' => trim($name),
+            'name' => $name,
             'email' => $email,
             'passwordHash' => Hash::make($password),
             'role' => AdminRole::SUPER_ADMIN,
@@ -93,5 +133,7 @@ class SiteInstall extends Command
         ]);
 
         $this->info('Süper yönetici oluşturuldu: '.$email);
+
+        return true;
     }
 }

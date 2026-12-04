@@ -16,15 +16,8 @@ return new class extends Migration
     {
         $row = SiteSettings::query()->whereKey('main')->first() ?? SiteSettings::query()->first();
 
-        if ($row !== null) {
-            if ($row->siteName !== 'Afyon Can Diyaliz') {
-                return;
-            }
-        } else {
-            $host = parse_url((string) config('app.url'), PHP_URL_HOST);
-            if (! is_string($host) || ! str_ends_with(strtolower($host), 'afyoncandiyaliz.com')) {
-                return;
-            }
+        if (! self::shouldBackfill($row?->siteName, $row !== null, (string) config('app.url'))) {
+            return;
         }
 
         $content = self::content();
@@ -52,6 +45,29 @@ return new class extends Migration
                 Center::create($center + ['sortOrder' => $i]);
             }
         }
+    }
+
+    /** Saf karar: bu kurulum mevcut Afyon Can kurulumu mu? */
+    public static function shouldBackfill(?string $storedSiteName, bool $rowExists, ?string $appUrl): bool
+    {
+        if ($rowExists) {
+            return $storedSiteName === 'Afyon Can Diyaliz';
+        }
+
+        $url = trim((string) $appUrl);
+        if ($url === '') {
+            return false;
+        }
+        if (! str_contains($url, '://')) {
+            $url = '//'.$url;
+        }
+        $host = parse_url($url, PHP_URL_HOST);
+        if (! is_string($host)) {
+            return false;
+        }
+        $host = strtolower($host);
+
+        return $host === 'afyoncandiyaliz.com' || str_ends_with($host, '.afyoncandiyaliz.com');
     }
 
     public function down(): void
