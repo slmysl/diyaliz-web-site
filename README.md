@@ -58,3 +58,15 @@ Her diyaliz şirketi kendi alan adı, klasörü, veritabanı ve `.env` dosyasıy
 ## Mevcut Afyon Can kurulumunu güncelleme
 
 `git pull` ardından `php artisan migrate --force` çalıştırın. Bu işlem, bugünkü Afyon Can içeriğini (logo, ana sayfa metinleri, sayfalar, merkezler, iletişim bilgileri) bir kez veritabanına işler; dolu hiçbir alanın üzerine yazmaz, site görünümü aynı kalır.
+
+## Deploy sonrası betik (aaPanel)
+
+Her deploy'dan (`git pull`) sonra `scripts/post-deploy.sh` çalıştırılır. Betik sırasıyla: siteyi kısa süre bakım moduna alır, `composer install --no-dev` çalıştırır, `php artisan migrate --force` ile veritabanını günceller, eksik varsayılan şemaları ekler, yapılandırma/rota/görünüm önbelleklerini yeniler, `storage`, `bootstrap/cache` ve görsel klasörünün sahibini web kullanıcısı (`www`) yapar, bakım modundan çıkar ve `/api/health` adresini kontrol eder. Tekrar çalıştırmak güvenlidir.
+
+aaPanel'de sitenin Git/deploy ayarlarındaki "deploy sonrası komut" (post-deploy script) alanına:
+
+```bash
+bash /www/wwwroot/<site-klasoru>/scripts/post-deploy.sh
+```
+
+PHP otomatik bulunur (`/www/server/php/84`, `85` veya `83`); farklıysa başına `PHP_BIN=/www/server/php/84/bin/php` ekleyin. Diğer seçenekler (`COMPOSER_BIN`, `WEB_USER`, `SKIP_COMPOSER=1`, `SKIP_MAINTENANCE=1`) betiğin başında açıklanmıştır.

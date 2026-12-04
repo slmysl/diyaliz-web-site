@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Diyaliz web sitesi — deploy sonrası işlemler.
+#
+# Her deploy'dan (git pull) sonra bir kez çalıştırın. Tekrar çalıştırmak güvenlidir:
+# migration'lar yalnızca yeni olanları uygular, şema ve içerik aktarımı var olan veriyi ezmez.
+#
+# Kullanım (aaPanel "deploy sonrası komut" alanına veya SSH'den):
+#   bash /www/wwwroot/<site-klasoru>/scripts/post-deploy.sh
+#
+# İsteğe bağlı ortam değişkenleri:
+#   PHP_BIN=/www/server/php/84/bin/php   Kullanılacak PHP (varsayılan: otomatik bulunur)
+#   COMPOSER_BIN=/usr/bin/composer       Kullanılacak Composer (varsayılan: otomatik bulunur)
+#   WEB_USER=www                         Dosya sahibi yapılacak web kullanıcısı (aaPanel'de "www")
+#   SKIP_COMPOSER=1                      composer install adımını atla
+#   SKIP_MAINTENANCE=1                   Bakım modunu açıp kapatma
+
+set -Eeuo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+APP_DIR="$REPO_DIR/backend"
+WEB_USER="${WEB_USER:-www}"
+
+say()  { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+ok()   { printf '\033[0;32m    %s\033[0m\n' "$*"; }
+warn() { printf '\033[0;33m    UYARI: %s\033[0m\n' "$*"; }
+fail() { printf '\033[0;31mHATA: %s\033[0m\n' "$*" >&2; exit 1; }
+
+# --- PHP'yi bul -------------------------------------------------------------
+find_php() {
+    if [[ -n "${PHP_BIN:-}" ]]; then echo "$PHP_BIN"; return; fi
+    for v in 84 85 83; do
+        if [[ -x "/www/server/php/$v/bin/php" ]]; then echo "/www/server/php/$v/bin/php"; return; fi
+    done
+    command -v php || true
+}
+
+PHP_BIN="$(find_php)"
+[[ -n "$PHP_BIN" && -x "$PHP_BIN" ]] || fail "PHP bulunamadı. PHP_BIN=/www/server/php/84/bin/php şeklinde belirtin."
+
+PHP_VERSION="$("$PHP_BIN" -r 'echo PHP_VERSION;')"
+"$PHP_BIN" -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);' \
+    || fail "PHP $PHP_VERSION çok eski; en az 8.3 gerekli ($PHP_BIN)."
+
+[[ -f "$APP_DIR/artisan" ]] || fail "Laravel uygulaması bulunamadı: $APP_DIR"
+[[ -f "$APP_DIR/.env" ]]    || fail "$APP_DIR/.env yok. Önce .env dosyasını oluşturun (bkz. README: Yeni merkez kurulumu)."
+grep -Eq '^APP_KEY=.+' "$APP_DIR/.env" || fail ".env içinde APP_KEY boş. 'php artisan key:generate' çalıştırın."
+
+cd "$APP_DIR"
+artisan() { "$PHP_BIN" artisan "$@" --no-interaction; }
+
+say "Ortam"
+ok "Klasör : $APP_DIR"
+ok "PHP    : $PHP_VERSION ($PHP_BIN)"
+APP_URL_VALUE="$(grep -E '^APP_URL=' .env | head -n1 | cut -d= -f2- | tr -d '"'"'"'')"
+ok "APP_URL: ${APP_URL_VALUE:-<boş>}"
+
+# --- Bakım modu ---------------------------------------------------------------
+MAINTENANCE_ON=0
+leave_maintenance() {
+    if [[ "$MAINTENANCE_ON" == 1 ]]; then
+        artisan up >/dev/null 2>&1 && ok "Bakım modu kapatıldı." || warn "Bakım modu kapatılamadı; 'php artisan up' çalıştırın."
+    fi
+}
+trap leave_maintenance EXIT
+
+if [[ "${SKIP_MAINTENANCE:-0}" != 1 ]]; then
+    say "Bakım modu açılıyor"
+    artisan down --retry=15 >/dev/null && MAINTENANCE_ON=1 && ok "Ziyaretçiler kısa süre bakım sayfası görecek."
+fi
+
+# --- Composer -----------------------------------------------------------------
+if [[ "${SKIP_COMPOSER:-0}" != 1 ]]; then
+    COMPOSER_BIN="${COMPOSER_BIN:-$(command -v composer || true)}"
+    if [[ -n "$COMPOSER_BIN" ]]; then
+        say "PHP bağımlılıkları (composer install)"
+        COMPOSER_ARGS=(install --no-dev --optimize-autoloader --no-interaction --no-progress)
+        # composer bir PHAR ise seçilen PHP ile çalıştır; değilse (kabuk sarmalayıcı) doğrudan çağır.
+        if head -c 200 "$COMPOSER_BIN" 2>/dev/null | grep -q 'php'; then
+            "$PHP_BIN" "$COMPOSER_BIN" "${COMPOSER_ARGS[@]}"
+        else
+            "$COMPOSER_BIN" "${COMPOSER_ARGS[@]}"
+        fi
+    else
+        warn "composer bulunamadı; bağımlılık adımı atlandı (vendor klasörü repoda değilse kurun)."
+    fi
+fi
+
+# --- Veritabanı -----------------------------------------------------------------
+say "Veritabanı güncelleniyor (migrate)"
+artisan migrate --force
+
+say "Varsayılan şemalar (yalnızca eksikse eklenir)"
+artisan db:seed --class=DiagramSeeder --force
+
+# --- Önbellekler ----------------------------------------------------------------
+say "Önbellekler yenileniyor"
+artisan optimize:clear >/dev/null
+artisan config:cache >/dev/null && ok "Yapılandırma önbelleği hazır."
+if artisan route:cache >/dev/null 2>&1; then
+    ok "Rota önbelleği hazır."
+else
+    artisan route:clear >/dev/null
+    warn "Rota önbelleği oluşturulamadı; önbelleksiz devam ediliyor."
+fi
+artisan view:cache >/dev/null && ok "Görünüm önbelleği hazır."
+
+# --- Dosya izinleri ---------------------------------------------------------------
+say "Dosya izinleri"
+MEDIA_ROOT="$("$PHP_BIN" artisan tinker --execute='echo config("media.root");' 2>/dev/null | tail -n1 || true)"
+WRITABLE=("$APP_DIR/storage" "$APP_DIR/bootstrap/cache")
+if [[ -n "$MEDIA_ROOT" ]]; then
+    mkdir -p "$MEDIA_ROOT"
+    WRITABLE+=("$MEDIA_ROOT")
+fi
+if [[ "$(id -u)" == 0 ]] && id "$WEB_USER" >/dev/null 2>&1; then
+    chown -R "$WEB_USER:$WEB_USER" "${WRITABLE[@]}"
+    ok "Sahibi $WEB_USER yapıldı: ${WRITABLE[*]}"
+else
+    for d in "${WRITABLE[@]}"; do
+        [[ -w "$d" ]] || warn "$d yazılabilir değil; web kullanıcısına ($WEB_USER) yazma izni verin."
+    done
+    ok "Yazma izinleri kontrol edildi."
+fi
+
+# --- Bakım modundan çık ve kontrol et ---------------------------------------------
+leave_maintenance
+MAINTENANCE_ON=0
+
+say "Kontrol"
+if [[ -n "${APP_URL_VALUE:-}" ]] && command -v curl >/dev/null 2>&1; then
+    CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "${APP_URL_VALUE%/}/api/health" || true)"
+    if [[ "$CODE" == 200 ]]; then ok "Sağlık kontrolü başarılı (${APP_URL_VALUE%/}/api/health)."
+    else warn "Sağlık kontrolü $CODE döndü: ${APP_URL_VALUE%/}/api/health"; fi
+fi
+
+printf '\n\033[1;32mDeploy sonrası işlemler tamamlandı.\033[0m\n'
