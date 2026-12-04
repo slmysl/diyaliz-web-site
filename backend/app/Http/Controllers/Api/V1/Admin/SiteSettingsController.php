@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Api\V1\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\SiteSettings;
 use App\Services\Api\AdminPermissionService;
+use App\Support\BrandColor;
+use App\Support\SiteDefaults;
+use App\Support\SiteImagePath;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -15,22 +18,14 @@ final class SiteSettingsController extends Controller
     {
         if (! $this->allowed($r, 'site-settings.view')) return $this->denied($r);
 
-        $settings = SiteSettings::find('main');
-        if (! $settings) {
-            $settings = new SiteSettings();
-            $settings->forceFill([
-                'id' => 'main',
-                'siteName' => 'Afyon Can Diyaliz',
-                'phone' => null,
-                'email' => null,
-                'address' => null,
-                'mapUrl' => null,
-                'workingHours' => null,
-                'updatedAt' => null,
-            ]);
-        }
-
-        return response()->json(['success' => true, 'settings' => $settings]);
+        return response()->json(['success' => true, 'settings' => $this->payload(SiteSettings::find('main'))]);
+    }
+    private function payload(?SiteSettings $stored): array
+    {
+        return ['id' => 'main'] + SiteDefaults::merge($stored?->toArray()) + [
+            'phone' => $stored?->phone, 'email' => $stored?->email, 'address' => $stored?->address,
+            'mapUrl' => $stored?->mapUrl, 'workingHours' => $stored?->workingHours, 'updatedAt' => $stored?->updatedAt,
+        ];
     }
     public function update(Request $r): JsonResponse
     {
@@ -55,10 +50,59 @@ final class SiteSettingsController extends Controller
         if (! empty($output['email']) && ! filter_var($output['email'], FILTER_VALIDATE_EMAIL)) return $this->error('E-posta adresi geçersiz.', 400);
         if (! empty($output['mapUrl']) && ! $this->isSafeMapUrl($output['mapUrl'])) return $this->error('Harita bağlantısı geçersiz.', 400);
 
+        $extra = $this->brandingFields($data);
+        if ($extra instanceof JsonResponse) return $extra;
+        $output += $extra;
+
         $settings = SiteSettings::updateOrCreate(['id' => 'main'], $output);
-        return response()->json(['success' => true, 'message' => 'Site ayarları başarıyla kaydedildi.', 'settings' => $settings]);
+        return response()->json(['success' => true, 'message' => 'Site ayarları başarıyla kaydedildi.', 'settings' => $this->payload($settings)]);
     }
 
+    /** @return array<string,mixed>|JsonResponse */
+    private function brandingFields(array $data): array|JsonResponse
+    {
+        $out = [];
+        $limits = ['city' => 80, 'seoDescription' => 300, 'heroEyebrow' => 120, 'heroTitle' => 160, 'heroText' => 500, 'centersIntro' => 500];
+        foreach ($limits as $field => $max) {
+            if (! array_key_exists($field, $data)) continue;
+            $v = $data[$field];
+            if ($v !== null && ! is_string($v)) return $this->error('Site ayarı geçersiz.', 400);
+            $v = is_string($v) ? trim($v) : null;
+            if ($v !== null && mb_strlen($v) > $max) return $this->error('Site ayarı çok uzun.', 400);
+            $out[$field] = $v === '' ? null : $v;
+        }
+        foreach (['logoUrl', 'heroImageUrl', 'faviconUrl'] as $field) {
+            if (! array_key_exists($field, $data)) continue;
+            $v = $data[$field];
+            if ($v !== null && ! is_string($v)) return $this->error('Görsel yolu geçersiz.', 400);
+            $v = is_string($v) ? trim($v) : null;
+            if ($v === '') $v = null;
+            if ($v !== null && ! SiteImagePath::isValid($v)) return $this->error('Görsel yolu geçersiz.', 400);
+            $out[$field] = $v;
+        }
+        if (array_key_exists('brandColor', $data)) {
+            $v = $data['brandColor'];
+            if ($v !== null && ! is_string($v)) return $this->error('Marka rengi geçersiz.', 400);
+            $v = is_string($v) ? trim($v) : null;
+            if ($v === null || $v === '') {
+                $out['brandColor'] = null;
+            } else {
+                $color = BrandColor::normalize($v);
+                if ($color === null) return $this->error('Marka rengi geçersiz. #rrggbb biçiminde girin.', 400);
+                if (BrandColor::contrastOnWhite($color) < BrandColor::MIN_CONTRAST) return $this->error('Seçilen renk beyaz zemin üzerinde okunaklı değil. Daha koyu bir renk seçin.', 400);
+                $out['brandColor'] = $color;
+            }
+        }
+        if (array_key_exists('features', $data)) {
+            $v = $data['features'];
+            if ($v !== null) {
+                if (! SiteDefaults::validFeatures($v)) return $this->error('Öne çıkan alanlar tam 3 öğe olmalı; her öğenin başlığı (en çok 80) ve metni (en çok 300 karakter) dolu olmalıdır.', 400);
+                $v = array_map(fn (array $i) => ['title' => trim($i['title']), 'text' => trim($i['text'])], $v);
+            }
+            $out['features'] = $v;
+        }
+        return $out;
+    }
     private function isSafeMapUrl(string $url): bool
     {
         $parts = parse_url($url);

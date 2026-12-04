@@ -13,7 +13,7 @@ final class MediaUploadService
     /** @return array{imageUrl:string,filename:string} */
     public function store(UploadedFile $file, string $category): array
     {
-        if (! in_array($category, ['blog', 'doctors', 'gallery'], true)) throw new RuntimeException('Unsupported media category.');
+        if (! in_array($category, ['blog', 'doctors', 'gallery', 'branding', 'pages'], true)) throw new RuntimeException('Unsupported media category.');
         if (! $file->isValid() || $file->getSize() < 1 || $file->getSize() > self::MAX_BYTES) throw new RuntimeException('Görsel boş olamaz ve en fazla 5 MB olabilir.');
         $input = file_get_contents($file->getRealPath());
         if (! is_string($input)) throw new RuntimeException('Görsel okunamadı.');
@@ -27,8 +27,8 @@ final class MediaUploadService
 
         try {
             $this->applyOrientation($source, $file, $info[2]);
-            $maxWidth = $category === 'gallery' ? 1800 : 1600;
-            $maxHeight = $category === 'gallery' ? 1400 : 1600;
+            $maxWidth = match ($category) { 'gallery' => 1800, 'branding' => 2400, default => 1600 };
+            $maxHeight = match ($category) { 'gallery' => 1400, default => 1600 };
             $ratio = min(1, $maxWidth / imagesx($source), $maxHeight / imagesy($source));
             $targetWidth = max(1, (int) floor(imagesx($source) * $ratio));
             $targetHeight = max(1, (int) floor(imagesy($source) * $ratio));
@@ -36,7 +36,7 @@ final class MediaUploadService
             imagealphablending($target, false); imagesavealpha($target, true);
             $transparent = imagecolorallocatealpha($target, 0, 0, 0, 127); imagefilledrectangle($target, 0, 0, $targetWidth, $targetHeight, $transparent);
             imagecopyresampled($target, $source, 0, 0, 0, 0, $targetWidth, $targetHeight, imagesx($source), imagesy($source));
-            ob_start(); $encoded = imagewebp($target, null, $category === 'gallery' ? 84 : 82); $output = ob_get_clean(); imagedestroy($target);
+            ob_start(); $encoded = imagewebp($target, null, match ($category) { 'gallery' => 84, 'branding' => 86, default => 82 }); $output = ob_get_clean(); imagedestroy($target);
             if (! $encoded || ! is_string($output) || $output === '') throw new RuntimeException('Görsel WebP biçimine dönüştürülemedi.');
         } finally {
             imagedestroy($source);

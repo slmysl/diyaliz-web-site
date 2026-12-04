@@ -49,6 +49,18 @@ export const ADMIN_PERMISSIONS = {
   siteSettings: [
     "site-settings.view",
     "site-settings.edit",
+    "site-settings.upload",
+  ],
+  pages: [
+    "pages.view",
+    "pages.edit",
+    "pages.upload",
+  ],
+  centers: [
+    "centers.view",
+    "centers.create",
+    "centers.edit",
+    "centers.delete",
   ],
   diagrams: [
     "diagrams.view",

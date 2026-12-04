@@ -8,7 +8,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class PublicMediaController extends Controller
 {
-    private const CATEGORIES = ['blog', 'doctors', 'gallery'];
+    private const CATEGORIES = ['blog', 'doctors', 'gallery', 'branding', 'pages'];
 
     private const MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 

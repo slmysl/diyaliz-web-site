@@ -102,7 +102,7 @@ final class SiteDefaults
         return $result;
     }
 
-    private static function validFeatures(mixed $features): bool
+    public static function validFeatures(mixed $features): bool
     {
         if (! is_array($features) || count($features) !== 3 || ! array_is_list($features)) {
             return false;

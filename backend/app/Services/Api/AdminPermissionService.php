@@ -14,7 +14,9 @@ final class AdminPermissionService
         'doctors.view', 'doctors.create', 'doctors.edit', 'doctors.delete', 'doctors.upload',
         'blog.view', 'blog.create', 'blog.edit', 'blog.publish', 'blog.delete', 'blog.upload', 'blog.generate', 'blog.analyze',
         'gallery.view', 'gallery.create', 'gallery.edit', 'gallery.delete', 'gallery.upload',
-        'faq.view', 'faq.create', 'faq.edit', 'faq.delete', 'site-settings.view', 'site-settings.edit',
+        'faq.view', 'faq.create', 'faq.edit', 'faq.delete', 'site-settings.view', 'site-settings.edit', 'site-settings.upload',
+        'pages.view', 'pages.edit', 'pages.upload',
+        'centers.view', 'centers.create', 'centers.edit', 'centers.delete',
         'diagrams.view', 'diagrams.edit',
     ];
 

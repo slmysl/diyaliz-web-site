@@ -24,7 +24,7 @@ Route::get('/sitemap.xml', [SiteController::class, 'sitemap'])->name('site.sitem
 
 // Public Media
 Route::get('/uploads/{category}/{filename}', [PublicMediaController::class, 'show'])
-    ->where(['category' => 'blog|doctors|gallery', 'filename' => '[^/]+']);
+    ->where(['category' => 'blog|doctors|gallery|branding|pages', 'filename' => '[^/]+']);
 
 // Admin Auth & Panel Routes
 Route::prefix('admin')->group(function (): void {

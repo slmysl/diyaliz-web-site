@@ -17,6 +17,8 @@ final class MediaUploadController extends Controller
     public function blog(Request $r):JsonResponse{return $this->upload($r,'blog','blog.upload');}
     public function doctor(Request $r):JsonResponse{return $this->upload($r,'doctors','doctors.upload');}
     public function gallery(Request $r):JsonResponse{return $this->upload($r,'gallery','gallery.upload');}
+    public function branding(Request $r):JsonResponse{return $this->upload($r,'branding','site-settings.upload');}
+    public function pages(Request $r):JsonResponse{return $this->upload($r,'pages','pages.upload');}
     private function upload(Request $r,string $category,string $permission):JsonResponse
     {
         $admin=$r->user();if(!$admin instanceof AdminUser||!$admin->isActive)return $this->error('Oturum açmanız gerekiyor.',401);if(!$this->permissions->allows($admin,$permission))return $this->error('Bu işlem için yetkiniz yok.',403);if(!$this->originAllowed($r))return $this->error('Geçersiz istek kaynağı.',403);$file=$r->file('file');if(!$file)return $this->error('Görsel dosyası gereklidir.',400);

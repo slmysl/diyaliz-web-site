@@ -91,6 +91,26 @@ const GROUPS: PermissionGroup[] = [
     items: [
       { key: "site-settings.view", label: "Site ayarlarını görüntüleme" },
       { key: "site-settings.edit", label: "Site ayarlarını değiştirme" },
+      { key: "site-settings.upload", label: "Site görsellerini yükleme" },
+    ],
+  },
+  {
+    title: "Sayfa Yönetimi",
+    description: "Hakkımızda, misyon ve amaç sayfaları.",
+    items: [
+      { key: "pages.view", label: "Sayfaları görüntüleme" },
+      { key: "pages.edit", label: "Sayfaları düzenleme" },
+      { key: "pages.upload", label: "Sayfa görseli yükleme" },
+    ],
+  },
+  {
+    title: "Merkez Yönetimi",
+    description: "Diyaliz merkezleri ve şubeler.",
+    items: [
+      { key: "centers.view", label: "Merkezleri görüntüleme" },
+      { key: "centers.create", label: "Merkez ekleme" },
+      { key: "centers.edit", label: "Merkez düzenleme" },
+      { key: "centers.delete", label: "Merkez silme" },
     ],
   },
   {

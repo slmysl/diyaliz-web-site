@@ -79,6 +79,8 @@ Route::prefix('admin')->middleware('auth:sanctum')->group(function (): void {
     Route::post('/blog/upload', [MediaUploadController::class, 'blog']);
     Route::post('/doctors/upload', [MediaUploadController::class, 'doctor']);
     Route::post('/gallery/upload', [MediaUploadController::class, 'gallery']);
+    Route::post('/site-settings/upload', [MediaUploadController::class, 'branding']);
+    Route::post('/pages/upload', [MediaUploadController::class, 'pages']);
 });
 
 Route::prefix('admin')->group(function (): void {
