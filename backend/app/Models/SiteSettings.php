@@ -21,9 +21,27 @@ class SiteSettings extends Model
         'address',
         'mapUrl',
         'workingHours',
+        'city',
+        'logoUrl',
+        'heroImageUrl',
+        'faviconUrl',
+        'brandColor',
+        'seoDescription',
+        'heroEyebrow',
+        'heroTitle',
+        'heroText',
+        'features',
+        'centersIntro',
     ];
 
     public const CREATED_AT = null;
 
     public const UPDATED_AT = 'updatedAt';
+
+    protected function casts(): array
+    {
+        return [
+            'features' => 'array',
+        ];
+    }
 }
