@@ -8,7 +8,14 @@ class BrandColor
 
     public const MIN_CONTRAST = 4.5;
 
-    private const DARK_LIGHTNESS = 0.22;
+    /** Koyu tonun HSL açıklığı (canlı sitedeki lacivert #071d35'in açıklığına yakın). */
+    private const DARK_LIGHTNESS = 0.12;
+
+    /**
+     * Varsayılan rengin koyu tonu: mevcut canlı sitede her yerde kullanılan lacivert.
+     * HSL formülü #041939 verir; varsayılan renkli kurulumların piksel piksel aynı kalması için sabitlenir.
+     */
+    private const DEFAULT_DARK = '#071d35';
 
     public static function normalize(?string $hex): ?string
     {
@@ -21,6 +28,10 @@ class BrandColor
 
     public static function dark(string $hex): string
     {
+        if (strtolower($hex) === self::DEFAULT) {
+            return self::DEFAULT_DARK;
+        }
+
         [$r, $g, $b] = self::rgb($hex);
         $r /= 255;
         $g /= 255;
