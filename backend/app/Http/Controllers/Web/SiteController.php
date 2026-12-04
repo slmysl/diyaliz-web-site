@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Enums\BlogPostStatus;
 use App\Http\Controllers\Controller;
 use App\Models\BlogPost;
+use App\Models\Diagram;
 use App\Models\Doctor;
 use App\Models\FAQ;
 use App\Models\GalleryImage;
@@ -56,12 +57,29 @@ class SiteController extends Controller
 
     public function activity(): View
     {
-        return view('site.activity', ['siteSettings' => $this->siteSettings()]);
+        return view('site.activity', ['siteSettings' => $this->siteSettings(), 'diagram' => $this->diagram('faaliyet')]);
     }
 
     public function org(): View
     {
-        return view('site.org', ['siteSettings' => $this->siteSettings()]);
+        return view('site.org', ['siteSettings' => $this->siteSettings(), 'diagram' => $this->diagram('organizasyon')]);
+    }
+
+    /** Şema verisi; kayıt yoksa veya veritabanına ulaşılamazsa null (sayfa yer tutucu gösterir). */
+    private function diagram(string $slug): ?array
+    {
+        try {
+            $diagram = Diagram::where('slug', $slug)->first();
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $diagram ? [
+            'slug' => $diagram->slug,
+            'title' => $diagram->title,
+            'orientation' => $diagram->orientation,
+            'root' => $diagram->root,
+        ] : null;
     }
 
     public function doctors(): View
