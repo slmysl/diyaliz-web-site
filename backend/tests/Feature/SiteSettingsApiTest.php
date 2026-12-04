@@ -1,5 +1,6 @@
 <?php
 namespace Tests\Feature;
+use App\Support\SiteDefaults;
 use App\Enums\AdminRole;
 use App\Models\AdminRolePermission;
 use App\Models\AdminUser;
@@ -118,7 +119,7 @@ class SiteSettingsApiTest extends TestCase
             ->getJson('/api/admin/site-settings')
             ->assertOk()
             ->assertJsonPath('success', true)
-            ->assertJsonPath('settings.siteName', 'Afyon Can Diyaliz');
+            ->assertJsonPath('settings.siteName', SiteDefaults::settings()['siteName']);
     }
 
     public function test_get_site_settings_does_not_create_missing_settings_record(): void
@@ -131,7 +132,7 @@ class SiteSettingsApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('settings.id', 'main')
-            ->assertJsonPath('settings.siteName', 'Afyon Can Diyaliz')
+            ->assertJsonPath('settings.siteName', SiteDefaults::settings()['siteName'])
             ->assertJsonPath('settings.phone', null);
 
         $this->assertDatabaseMissing('SiteSettings', ['id' => 'main']);

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Support\SiteDefaults;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -65,7 +66,7 @@ class DomainMigrationTest extends TestCase
         ))->keyBy(fn (object $column): string => strtolower($column->TABLE_NAME.'.'.$column->COLUMN_NAME));
 
         $this->assertSame('main', $defaults->get('sitesettings.id')->COLUMN_DEFAULT);
-        $this->assertSame('Afyon Can Diyaliz', $defaults->get('sitesettings.sitename')->COLUMN_DEFAULT);
+        $this->assertSame(SiteDefaults::settings()['siteName'], $defaults->get('sitesettings.sitename')->COLUMN_DEFAULT);
         $this->assertSame('1', (string) $defaults->get('adminuser.isactive')->COLUMN_DEFAULT);
     }
 
