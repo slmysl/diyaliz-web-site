@@ -138,27 +138,19 @@ if (rootEl) {
     else if (page === 'faq') content = <SssPage />;
     else if (page === 'settings') content = <SiteAyarlariPage />;
     else if (page === 'users') {
-        content = (
-            <AdminShell
-                title="Yöneticiler"
-                description="Yönetici hesaplarını ve rol yetkilerini yönetin."
-                adminName={user.name}
-                roleLabel={getAdminRoleLabel(user.role as any) || 'Yönetim'}
-            >
-                <AdminUsersClient currentUserId={user.id} currentUserRole={user.role as any} />
-            </AdminShell>
-        );
+        // AdminUsersClient ve ProfileForm kendi AdminShell'lerini çizer; burada tekrar sarmalanmaz.
+        content =
+            user.role === 'SUPER_ADMIN' || user.role === 'ADMIN' ? (
+                <AdminUsersClient adminRole={user.role} />
+            ) : (
+                <AdminShell title="Yönetici Yönetimi">
+                    <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+                        Bu sayfaya erişmek için Yönetici veya Süper Yönetici yetkisi gerekiyor.
+                    </div>
+                </AdminShell>
+            );
     } else if (page === 'profile') {
-        content = (
-            <AdminShell
-                title="Profilim"
-                description="Hesap bilgilerinizi ve şifrenizi güncelleyin."
-                adminName={user.name}
-                roleLabel={getAdminRoleLabel(user.role as any) || 'Yönetim'}
-            >
-                <ProfileForm initialName={user.name} initialEmail={user.email} />
-            </AdminShell>
-        );
+        content = <ProfileForm initialProfile={user as React.ComponentProps<typeof ProfileForm>['initialProfile']} />;
     }
 
     createRoot(rootEl).render(<React.StrictMode>{content}</React.StrictMode>);
