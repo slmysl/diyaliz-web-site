@@ -63,4 +63,39 @@ class SitePagesBrandingTest extends TestCase
 
         $this->get('/merkezlerimiz')->assertOk()->assertSee('İletişim ve Yol Tarifi');
     }
+    public function test_center_without_link_shows_contact_link(): void
+    {
+        Center::query()->delete();
+        Center::create(['name' => 'Bağlantısız Merkez', 'description' => 'a', 'linkUrl' => null, 'sortOrder' => 1]);
+
+        $this->get('/merkezlerimiz')->assertOk()
+            ->assertSee('href="'.route('site.contact').'"', false)
+            ->assertSee('İletişim ve Yol Tarifi')
+            ->assertDontSee('Web Sitesini Ziyaret Et');
+    }
+
+    public function test_empty_center_list_shows_stored_address(): void
+    {
+        Center::query()->delete();
+        $this->settings(['siteName' => 'Test Klinik', 'address' => 'Kayıtlı Adres Sokak No: 1']);
+
+        $this->get('/merkezlerimiz')->assertOk()
+            ->assertSee('<p class="mt-3 text-sm leading-6 text-slate-600">Kayıtlı Adres Sokak No: 1</p>', false);
+    }
+
+    public function test_empty_phone_and_email_hide_their_links(): void
+    {
+        $this->settings(['phone' => '', 'email' => '']);
+
+        $this->get('/')->assertOk()->assertDontSee('href="tel:', false)->assertDontSee('href="mailto:', false);
+    }
+
+    public function test_without_hero_image_gradient_is_used_and_no_og_image(): void
+    {
+        $this->settings(['heroImageUrl' => null]);
+
+        $this->get('/')->assertOk()
+            ->assertSee('from-[color:var(--brand-dark)]', false)
+            ->assertDontSee('og:image', false);
+    }
 }
