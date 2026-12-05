@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Enums\AdminRole;
 use App\Models\AdminUser;
+use App\Services\SiteInstaller;
 use App\Support\EnvFileWriter;
 use App\Support\SetupCode;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -197,6 +199,9 @@ class InstallerHttpTest extends TestCase
 
     public function test_bad_db_credentials_show_error(): void
     {
+        // The controller purges the connection here, which drops this test's transaction:
+        // nothing may be written to the database before the POST in this test.
+        $username = (string) config('database.connections.mysql.username');
         $code = SetupCode::generate();
         $before = file_get_contents($this->envPath);
         $payload = $this->validPayload($code);
@@ -210,7 +215,7 @@ class InstallerHttpTest extends TestCase
             ->assertDontSee('SQL:');
         $this->assertSame($before, file_get_contents($this->envPath));
         $this->assertSame('ok', SetupCode::status());
-        $this->assertSame('afyon_test_runner', config('database.connections.mysql.username'));
+        $this->assertSame($username, config('database.connections.mysql.username'));
         DB::connection()->getPdo();
     }
 
@@ -304,5 +309,26 @@ class InstallerHttpTest extends TestCase
         $this->install($payload)->assertStatus(422)
             ->assertSee('Betiği tekrar çalıştırıp yeni kod alın')
             ->assertDontSee('<form', false);
+    }
+
+    public function test_db_error_during_install_shows_generic_message(): void
+    {
+        $this->noSuperAdmin();
+        $this->app->instance(SiteInstaller::class, new class extends SiteInstaller
+        {
+            public function createSuperAdmin(string $name, string $email, string $password): AdminUser
+            {
+                throw new QueryException('mysql', 'insert into `AdminUser` (`email`) values (?)', [$email], new \PDOException('SQLSTATE[23000]: Integrity constraint violation'));
+            }
+        });
+        $payload = $this->validPayload(SetupCode::generate());
+
+        $this->install($payload)->assertStatus(422)
+            ->assertSee('Veritabanı işlemi başarısız oldu')
+            ->assertDontSee('SQL:')
+            ->assertDontSee('SQLSTATE')
+            ->assertDontSee('insert into');
+        $this->assertSame('ok', SetupCode::status());
+        $this->assertSame(0, $this->superAdminCount());
     }
 }

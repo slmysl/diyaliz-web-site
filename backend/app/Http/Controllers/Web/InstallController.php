@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use PDOException;
 use RuntimeException;
 use Throwable;
 
@@ -53,7 +54,7 @@ class InstallController extends Controller
         }
 
         // 2. Fields (DB-free checks; e-mail uniqueness is checked after migrate)
-        $errors = $this->validateFields($input);
+        $errors = $this->validateFields($input, $installer);
         if ($errors !== []) {
             return $this->formError($request, $input, $errors);
         }
@@ -106,9 +107,16 @@ class InstallController extends Controller
                 }
                 $installer->createSuperAdmin($input['adminName'], $input['adminEmail'], $input['adminPassword']);
             }
+        } catch (PDOException $e) {
+            // Covers QueryException: its message carries SQL and bindings, never show it.
+            report($e);
+
+            return $this->formError($request, $input, ['Veritabanı işlemi başarısız oldu. Ayrıntılar sunucu günlüğüne yazıldı; tekrar deneyin.']);
         } catch (RuntimeException $e) {
             return $this->formError($request, $input, [$e->getMessage()]);
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            report($e);
+
             return $this->formError($request, $input, ['Kurulum sırasında beklenmeyen bir hata oluştu. Tekrar deneyin.']);
         }
 
@@ -126,9 +134,10 @@ class InstallController extends Controller
     {
         $fields = ['code', 'dbHost', 'dbPort', 'dbDatabase', 'dbUsername', 'dbPassword', 'appUrl',
             'adminName', 'adminEmail', 'adminPassword', 'adminPasswordConfirmation'];
+        $posted = $request->request->all();
         $input = [];
         foreach ($fields as $field) {
-            $value = $request->request->all()[$field] ?? '';
+            $value = $posted[$field] ?? '';
             $value = is_scalar($value) ? (string) $value : '';
             $input[$field] = in_array($field, ['dbPassword', 'adminPassword', 'adminPasswordConfirmation'], true)
                 ? $value
@@ -139,7 +148,7 @@ class InstallController extends Controller
     }
 
     /** @return list<string> */
-    private function validateFields(array $input): array
+    private function validateFields(array $input, SiteInstaller $installer): array
     {
         $errors = [];
         foreach (['dbHost', 'dbPort', 'dbDatabase', 'dbUsername', 'dbPassword'] as $field) {
@@ -164,17 +173,9 @@ class InstallController extends Controller
             $errors[] = 'Site adresi geçersiz.';
         }
 
-        // Same messages as SiteInstaller::validateAdmin, without touching the (possibly unconfigured) database.
-        if ($input['adminName'] === '') {
-            $errors[] = 'Ad soyad zorunludur.';
-        } elseif (mb_strlen($input['adminName']) > 120) {
-            $errors[] = 'Ad soyad en fazla 120 karakter olabilir.';
-        }
-        if (filter_var($input['adminEmail'], FILTER_VALIDATE_EMAIL) === false) {
-            $errors[] = 'Geçerli bir e-posta adresi girin.';
-        }
-        if (mb_strlen($input['adminPassword']) < 12) {
-            $errors[] = 'Şifre en az 12 karakter olmalıdır.';
+        $adminError = $installer->validateAdminFields($input['adminName'], $input['adminEmail'], $input['adminPassword']);
+        if ($adminError !== null) {
+            $errors[] = $adminError;
         } elseif ($input['adminPassword'] !== $input['adminPasswordConfirmation']) {
             $errors[] = 'Şifreler eşleşmiyor.';
         }

@@ -43,6 +43,23 @@ class SiteInstallerServiceTest extends TestCase
         $this->assertNull($installer->validateAdmin('Ali', 'yeni@example.com', $ok));
     }
 
+    public function test_validate_admin_fields_is_db_free(): void
+    {
+        $installer = new SiteInstaller;
+        $ok = 'uzun-bir-sifre-123';
+
+        $this->assertSame('Ad soyad zorunludur.', $installer->validateAdminFields('  ', 'a@b.com', $ok));
+        $this->assertSame('Ad soyad en fazla 120 karakter olabilir.', $installer->validateAdminFields(str_repeat('a', 121), 'a@b.com', $ok));
+        $this->assertSame('Geçerli bir e-posta adresi girin.', $installer->validateAdminFields('Ali', 'gecersiz', $ok));
+        $this->assertSame('Şifre en az 12 karakter olmalıdır.', $installer->validateAdminFields('Ali', 'a@b.com', 'kisa'));
+
+        AdminUser::create([
+            'name' => 'Var', 'email' => 'var2@example.com', 'passwordHash' => Hash::make($ok),
+            'role' => AdminRole::SUPER_ADMIN, 'isActive' => true,
+        ]);
+        $this->assertNull($installer->validateAdminFields('Ali', 'var2@example.com', $ok));
+    }
+
     public function test_create_super_admin(): void
     {
         AdminUser::query()->where('role', AdminRole::SUPER_ADMIN)->delete();

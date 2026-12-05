@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Hash;
 use InvalidArgumentException;
 use RuntimeException;
 
-final class SiteInstaller
+class SiteInstaller
 {
     public function migrate(): void
     {
@@ -44,7 +44,8 @@ final class SiteInstaller
         return AdminUser::query()->where('role', AdminRole::SUPER_ADMIN)->exists();
     }
 
-    public function validateAdmin(string $name, string $email, string $password): ?string
+    /** Checks that do not touch the database (usable before it is configured). */
+    public function validateAdminFields(string $name, string $email, string $password): ?string
     {
         $name = trim($name);
         $email = trim($email);
@@ -58,11 +59,21 @@ final class SiteInstaller
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             return 'Geçerli bir e-posta adresi girin.';
         }
-        if (AdminUser::query()->where('email', $email)->exists()) {
-            return 'Bu e-posta adresi zaten kayıtlı.';
-        }
         if (mb_strlen($password) < 12) {
             return 'Şifre en az 12 karakter olmalıdır.';
+        }
+
+        return null;
+    }
+
+    public function validateAdmin(string $name, string $email, string $password): ?string
+    {
+        $error = $this->validateAdminFields($name, $email, $password);
+        if ($error !== null) {
+            return $error;
+        }
+        if (AdminUser::query()->where('email', trim($email))->exists()) {
+            return 'Bu e-posta adresi zaten kayıtlı.';
         }
 
         return null;
