@@ -43,8 +43,9 @@ Her diyaliz şirketi kendi alan adı, klasörü, veritabanı ve `.env` dosyasıy
 2. `backend/.env.example` dosyasını `backend/.env` olarak kopyalayıp şunları doldurun:
    - `APP_URL` (sitenin tam adresi, örn. `https://ornek-diyaliz.com`)
    - `DB_*` (yeni, boş bir MySQL veritabanı)
-   - `APP_KEY` için: `php artisan key:generate`
-3. Bağımlılıkları kurun: `composer install --no-dev --optimize-autoloader`
+   - `MEDIA_ROOT` (yüklenen görsellerin klasörü; mutlak yol önerilir, örn. `/www/wwwroot/<site-klasoru>/public/uploads`)
+   - `APP_KEY` boş bırakılabilir; bir sonraki adımdaki betik üretir.
+3. Deploy betiğini çalıştırın: `bash scripts/post-deploy.sh`. İlk kurulumda önce bağımlılıkları kurar (`vendor` yoksa), `APP_KEY` boşsa üretir, ardından tabloları ve şemaları oluşturur. Betik kullanılmayacaksa sıra: `composer install --no-dev --optimize-autoloader`, sonra `php artisan key:generate`.
 4. Kurulum komutunu çalıştırın: `php artisan site:install`
    - Tabloları oluşturur, varsayılan şemaları yükler, tarafsız site ayarlarını yazar.
    - Süper yönetici yoksa ad, e-posta ve şifre (en az 12 karakter) sorar. Etkileşimsiz çalıştırılırsa (`--no-interaction`) yönetici oluşturmaz; sonra komutu bayraksız tekrar çalıştırmanız yeterlidir. Komut tekrar çalıştırılabilir, mevcut veriyi bozmaz.
@@ -61,7 +62,7 @@ Her diyaliz şirketi kendi alan adı, klasörü, veritabanı ve `.env` dosyasıy
 
 ## Deploy sonrası betik (aaPanel)
 
-Her deploy'dan (`git pull`) sonra `scripts/post-deploy.sh` çalıştırılır. Betik sırasıyla: siteyi kısa süre bakım moduna alır, `composer install --no-dev` çalıştırır, `php artisan migrate --force` ile veritabanını günceller, eksik varsayılan şemaları ekler, yapılandırma/rota/görünüm önbelleklerini yeniler, `storage`, `bootstrap/cache` ve görsel klasörünün sahibini web kullanıcısı (`www`) yapar, bakım modundan çıkar ve `/api/health` adresini kontrol eder. Tekrar çalıştırmak güvenlidir.
+Her deploy'dan (`git pull`) sonra `scripts/post-deploy.sh` çalıştırılır. Betik sırasıyla: `vendor` klasörü yoksa (ilk kurulum) bağımlılıkları kurar ve boş `APP_KEY` değerini üretir, siteyi kısa süre bakım moduna alır, `composer install --no-dev` çalıştırır, `php artisan migrate --force` ile veritabanını günceller, eksik varsayılan şemaları ekler, yapılandırma/rota/görünüm önbelleklerini yeniler, `storage`, `bootstrap/cache` ve görsel klasörünün sahibini web kullanıcısı (`www`) yapar, bakım modundan çıkar ve `/api/health` adresini kontrol eder. Tekrar çalıştırmak güvenlidir.
 
 aaPanel'de sitenin Git/deploy ayarlarındaki "deploy sonrası komut" (post-deploy script) alanına:
 

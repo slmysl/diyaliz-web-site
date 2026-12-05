@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Diyaliz web sitesi — deploy sonrası işlemler.
 #
-# Her deploy'dan (git pull) sonra bir kez çalıştırın. Tekrar çalıştırmak güvenlidir:
+# Her deploy'dan (git pull) sonra bir kez çalıştırın. İlk kurulumda da kullanılır: vendor yoksa
+# önce bağımlılıkları kurar, .env içindeki APP_KEY boşsa üretir. Tekrar çalıştırmak güvenlidir:
 # migration'lar yalnızca yeni olanları uygular, şema ve içerik aktarımı var olan veriyi ezmez.
 #
 # Kullanım (aaPanel "deploy sonrası komut" alanına veya SSH'den):
@@ -44,10 +45,43 @@ PHP_VERSION="$("$PHP_BIN" -r 'echo PHP_VERSION;')"
 
 [[ -f "$APP_DIR/artisan" ]] || fail "Laravel uygulaması bulunamadı: $APP_DIR"
 [[ -f "$APP_DIR/.env" ]]    || fail "$APP_DIR/.env yok. Önce .env dosyasını oluşturun (bkz. README: Yeni merkez kurulumu)."
-grep -Eq '^APP_KEY=.+' "$APP_DIR/.env" || fail ".env içinde APP_KEY boş. 'php artisan key:generate' çalıştırın."
 
 cd "$APP_DIR"
 artisan() { "$PHP_BIN" artisan "$@" --no-interaction; }
+
+# --- Composer -----------------------------------------------------------------
+COMPOSER_DONE=0
+run_composer() {
+    COMPOSER_BIN="${COMPOSER_BIN:-$(command -v composer || true)}"
+    if [[ -z "$COMPOSER_BIN" ]]; then
+        [[ -f "$APP_DIR/vendor/autoload.php" ]] \
+            || fail "composer bulunamadı ve vendor klasörü yok. Composer'ı kurun (aaPanel → App Store) veya COMPOSER_BIN belirtin."
+        warn "composer bulunamadı; bağımlılık adımı atlandı."
+        return
+    fi
+    say "PHP bağımlılıkları (composer install)"
+    COMPOSER_ARGS=(install --no-dev --optimize-autoloader --no-interaction --no-progress)
+    # composer bir PHAR ise seçilen PHP ile çalıştır; değilse (kabuk sarmalayıcı) doğrudan çağır.
+    if head -c 200 "$COMPOSER_BIN" 2>/dev/null | grep -q 'php'; then
+        "$PHP_BIN" "$COMPOSER_BIN" "${COMPOSER_ARGS[@]}"
+    else
+        "$COMPOSER_BIN" "${COMPOSER_ARGS[@]}"
+    fi
+    COMPOSER_DONE=1
+}
+
+# İlk kurulum: vendor yoksa artisan hiç çalışmaz; bağımlılıkları bakım modundan önce kur.
+if [[ ! -f "$APP_DIR/vendor/autoload.php" ]]; then
+    [[ "${SKIP_COMPOSER:-0}" == 1 ]] && fail "vendor klasörü yok; SKIP_COMPOSER=1 ile ilk kurulum yapılamaz."
+    run_composer
+fi
+
+# --- Uygulama anahtarı ----------------------------------------------------------
+if ! grep -Eq '^APP_KEY=("?)base64:.+' .env && ! grep -Eq '^APP_KEY=[^"[:space:]]+' .env; then
+    say "Uygulama anahtarı oluşturuluyor (APP_KEY boştu)"
+    grep -q '^APP_KEY=' .env || printf '\nAPP_KEY=\n' >> .env
+    artisan key:generate --force >/dev/null && ok "APP_KEY oluşturuldu."
+fi
 
 say "Ortam"
 ok "Klasör : $APP_DIR"
@@ -69,21 +103,9 @@ if [[ "${SKIP_MAINTENANCE:-0}" != 1 ]]; then
     artisan down --retry=15 >/dev/null && MAINTENANCE_ON=1 && ok "Ziyaretçiler kısa süre bakım sayfası görecek."
 fi
 
-# --- Composer -----------------------------------------------------------------
-if [[ "${SKIP_COMPOSER:-0}" != 1 ]]; then
-    COMPOSER_BIN="${COMPOSER_BIN:-$(command -v composer || true)}"
-    if [[ -n "$COMPOSER_BIN" ]]; then
-        say "PHP bağımlılıkları (composer install)"
-        COMPOSER_ARGS=(install --no-dev --optimize-autoloader --no-interaction --no-progress)
-        # composer bir PHAR ise seçilen PHP ile çalıştır; değilse (kabuk sarmalayıcı) doğrudan çağır.
-        if head -c 200 "$COMPOSER_BIN" 2>/dev/null | grep -q 'php'; then
-            "$PHP_BIN" "$COMPOSER_BIN" "${COMPOSER_ARGS[@]}"
-        else
-            "$COMPOSER_BIN" "${COMPOSER_ARGS[@]}"
-        fi
-    else
-        warn "composer bulunamadı; bağımlılık adımı atlandı (vendor klasörü repoda değilse kurun)."
-    fi
+# --- Composer (güncelleme) ------------------------------------------------------
+if [[ "${SKIP_COMPOSER:-0}" != 1 && "$COMPOSER_DONE" != 1 ]]; then
+    run_composer
 fi
 
 # --- Veritabanı -----------------------------------------------------------------
