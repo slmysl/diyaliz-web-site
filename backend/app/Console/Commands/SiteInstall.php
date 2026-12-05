@@ -2,12 +2,10 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\AdminRole;
 use App\Models\AdminUser;
-use App\Models\SiteSettings;
-use App\Support\SiteDefaults;
+use App\Services\SiteInstaller;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 
 class SiteInstall extends Command
 {
@@ -17,32 +15,30 @@ class SiteInstall extends Command
 
     public function handle(): int
     {
-        $this->info('Veritabanı tabloları oluşturuluyor...');
-        if ($this->call('migrate', ['--force' => true]) !== self::SUCCESS) {
-            $this->error('Veritabanı güncellemesi başarısız oldu.');
+        $installer = new SiteInstaller;
+
+        try {
+            $this->info('Veritabanı tabloları oluşturuluyor...');
+            $installer->migrate();
+
+            $this->info('Varsayılan şemalar yükleniyor...');
+            $installer->seedDiagrams();
+        } catch (RuntimeException $e) {
+            $this->error($e->getMessage());
 
             return self::FAILURE;
         }
 
-        $this->info('Varsayılan şemalar yükleniyor...');
-        if ($this->call('db:seed', ['--class' => 'DiagramSeeder', '--force' => true]) !== self::SUCCESS) {
-            $this->error('Şemalar yüklenemedi.');
-
-            return self::FAILURE;
-        }
-
-        if (SiteSettings::query()->whereKey('main')->exists()) {
-            $this->line('Site ayarları zaten mevcut, değiştirilmedi.');
-        } else {
-            $settings = (new SiteSettings)->forceFill(['id' => 'main'] + SiteDefaults::settings());
-            $settings->save();
+        if ($installer->ensureSettings()) {
             $this->info('Varsayılan site ayarları oluşturuldu.');
+        } else {
+            $this->line('Site ayarları zaten mevcut, değiştirilmedi.');
         }
 
-        if (AdminUser::query()->where('role', AdminRole::SUPER_ADMIN)->exists()) {
+        if ($installer->hasSuperAdmin()) {
             $this->line('Süper yönetici zaten mevcut.');
         } elseif ($this->input->isInteractive()) {
-            if (! $this->createSuperAdmin()) {
+            if (! $this->createSuperAdmin($installer)) {
                 return self::FAILURE;
             }
         } else {
@@ -63,7 +59,7 @@ class SiteInstall extends Command
         return false;
     }
 
-    private function createSuperAdmin(): bool
+    private function createSuperAdmin(SiteInstaller $installer): bool
     {
         $this->line('Süper yönetici hesabı oluşturulacak.');
 
@@ -124,13 +120,7 @@ class SiteInstall extends Command
             return $this->abortInput();
         }
 
-        AdminUser::create([
-            'name' => $name,
-            'email' => $email,
-            'passwordHash' => Hash::make($password),
-            'role' => AdminRole::SUPER_ADMIN,
-            'isActive' => true,
-        ]);
+        $installer->createSuperAdmin($name, $email, $password);
 
         $this->info('Süper yönetici oluşturuldu: '.$email);
 
