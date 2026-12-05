@@ -237,6 +237,7 @@ class InstallerHttpTest extends TestCase
         $env = new EnvFileWriter($this->envPath);
         $this->assertSame('https://ornek-diyaliz.test', $env->get('APP_URL'));
         $this->assertSame('true', $env->get('SESSION_SECURE_COOKIE'));
+        $this->assertSame('ornek-diyaliz.test,www.ornek-diyaliz.test', $env->get('SANCTUM_STATEFUL_DOMAINS'));
         $this->assertSame($payload['dbDatabase'], $env->get('DB_DATABASE'));
         $this->assertSame($payload['dbUsername'], $env->get('DB_USERNAME'));
         $this->assertSame($payload['dbPassword'], $env->get('DB_PASSWORD'));

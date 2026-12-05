@@ -95,6 +95,7 @@ class InstallController extends Controller
                 'DB_PASSWORD' => $password,
                 'APP_URL' => $appUrl,
                 'SESSION_SECURE_COOKIE' => str_starts_with(strtolower($appUrl), 'https://') ? 'true' : 'false',
+                'SANCTUM_STATEFUL_DOMAINS' => $this->statefulDomains($appUrl),
                 'MEDIA_ROOT' => $this->mediaRoot($env),
             ]);
         } catch (Throwable) {
@@ -282,6 +283,23 @@ class InstallController extends Controller
     }
 
     /** Absolute, normalized media root (relative values are resolved against base_path()). */
+    /**
+     * Admin paneli API isteklerinde oturumu kullanabilsin diye site alan adı (ve www eşi) Sanctum'a tanıtılır.
+     */
+    private function statefulDomains(string $appUrl): string
+    {
+        $parts = parse_url($appUrl);
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        $port = isset($parts['port']) ? ':'.$parts['port'] : '';
+        $domains = [$host.$port];
+
+        if ($host !== 'localhost' && filter_var(trim($host, '[]'), FILTER_VALIDATE_IP) === false) {
+            $domains[] = str_starts_with($host, 'www.') ? substr($host, 4).$port : 'www.'.$host.$port;
+        }
+
+        return implode(',', $domains);
+    }
+
     private function mediaRoot(EnvFileWriter $env): string
     {
         $value = $this->envValue($env, 'MEDIA_ROOT');
