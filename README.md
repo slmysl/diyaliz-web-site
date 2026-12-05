@@ -55,8 +55,9 @@ Her diyaliz şirketi kendi alan adı, klasörü, veritabanı ve `.env` dosyasıy
 Kurulum ekranı sorunları:
 - Form gönderilince "İstek reddedildi" (403) görünüyorsa tarayıcı https kullanırken sunucuya http ile ulaşılıyordur. Cloudflare kullanıyorsanız SSL/TLS modunu "Full" (veya "Full (strict)") yapın ya da vekil sunucunun IP adreslerini `.env` içindeki `TRUSTED_PROXIES` değerine ekleyin.
 - Kod 10 hatalı denemeden sonra kilitlenir, 24 saat sonra da geçersiz olur. Yeni kod için betiği tekrar çalıştırın.
+- Yönetici paneline girişten sonra "Oturum bulunamadı" görünüyorsa `.env` içindeki `SANCTUM_STATEFUL_DOMAINS` sitenin alan adını içermiyordur. Örneğin `SANCTUM_STATEFUL_DOMAINS=ornek-diyaliz.com,www.ornek-diyaliz.com` yazıp betiği tekrar çalıştırın. Kurulum ekranı bunu 2026-12-05'ten (aa56582) beri kendisi yazar; daha eski kurulumlarda ve elle kurulumda elle ayarlanmalıdır.
 
-Elle kurulum (betiksiz): `backend/.env.example` dosyasını `backend/.env` olarak kopyalayıp `APP_URL`, `DB_*` ve `MEDIA_ROOT` değerlerini doldurun, ardından `composer install --no-dev --optimize-autoloader`, `php artisan key:generate` ve `php artisan site:install` komutlarını çalıştırın (yönetici bilgilerini sorar; `--no-interaction` ile yönetici oluşturmaz, komut tekrar çalıştırılabilir ve mevcut veriyi bozmaz).
+Elle kurulum (betiksiz): `backend/.env.example` dosyasını `backend/.env` olarak kopyalayıp `APP_URL`, `DB_*`, `MEDIA_ROOT` ve `SANCTUM_STATEFUL_DOMAINS` (sitenin alan adı ve www eşi) değerlerini doldurun, ardından `composer install --no-dev --optimize-autoloader`, `php artisan key:generate` ve `php artisan site:install` komutlarını çalıştırın (yönetici bilgilerini sorar; `--no-interaction` ile yönetici oluşturmaz, komut tekrar çalıştırılabilir ve mevcut veriyi bozmaz).
 
 ## Mevcut Afyon Can kurulumunu güncelleme
 
