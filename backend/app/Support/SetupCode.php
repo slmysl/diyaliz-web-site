@@ -80,7 +80,8 @@ final class SetupCode
         return max(0, (int) config('install.max_attempts') - $data['attempts']);
     }
 
-    public static function consume(): void
+    /** Deletes the code file; false when something is still left at the code path. */
+    public static function consume(): bool
     {
         $fh = self::open('r+');
         if ($fh !== null) {
@@ -88,6 +89,9 @@ final class SetupCode
             fclose($fh);
         }
         @unlink(self::path());
+        clearstatcache(true, self::path());
+
+        return ! file_exists(self::path());
     }
 
     private static function path(): string
@@ -115,7 +119,7 @@ final class SetupCode
         if (! is_file(self::path())) {
             return null;
         }
-        $fh = fopen(self::path(), 'r');
+        $fh = @fopen(self::path(), 'r');
         if ($fh === false) {
             return null;
         }

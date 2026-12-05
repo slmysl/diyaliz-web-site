@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Support\SetupCode;
+use Tests\Support\UnreadableFileStream;
 use Tests\TestCase;
 
 class SetupCodeTest extends TestCase
@@ -19,6 +20,10 @@ class SetupCodeTest extends TestCase
 
     protected function tearDown(): void
     {
+        UnreadableFileStream::unregister();
+        if (is_dir($this->path)) {
+            @rmdir($this->path);
+        }
         @unlink($this->path);
         parent::tearDown();
     }
@@ -114,5 +119,29 @@ class SetupCodeTest extends TestCase
         $data['expiresAt'] = time() - 1;
         file_put_contents($this->path, json_encode($data));
         $this->assertSame('expired', SetupCode::status());
+    }
+
+    public function test_unreadable_file_counts_as_missing(): void
+    {
+        config(['install.code_path' => UnreadableFileStream::register()]);
+        $this->assertTrue(is_file((string) config('install.code_path')));
+
+        $this->assertFalse(SetupCode::exists());
+        $this->assertSame('expired', SetupCode::status());
+        $this->assertSame(0, SetupCode::remainingAttempts());
+    }
+
+    public function test_consume_reports_success(): void
+    {
+        SetupCode::generate();
+        $this->assertTrue(SetupCode::consume());
+        $this->assertFileDoesNotExist($this->path);
+        $this->assertTrue(SetupCode::consume(), 'Nothing to delete counts as success.');
+    }
+
+    public function test_consume_reports_failure_when_path_cannot_be_removed(): void
+    {
+        mkdir($this->path);
+        $this->assertFalse(SetupCode::consume());
     }
 }

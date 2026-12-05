@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Tests\Support\UnreadableFileStream;
 use Tests\TestCase;
 
 class InstallerHttpTest extends TestCase
@@ -309,6 +310,77 @@ class InstallerHttpTest extends TestCase
         $this->install($payload)->assertStatus(422)
             ->assertSee('Betiği tekrar çalıştırıp yeni kod alın')
             ->assertDontSee('<form', false);
+    }
+
+    public function test_unreadable_code_file_does_not_break_the_site(): void
+    {
+        config(['install.code_path' => UnreadableFileStream::register()]);
+        try {
+            $this->get('/')->assertOk();
+            $this->getJson('/api/health')->assertOk();
+            $this->get('/kurulum')->assertNotFound();
+        } finally {
+            UnreadableFileStream::unregister();
+        }
+    }
+
+    public function test_origin_mismatch_explains_proxy_setup(): void
+    {
+        SetupCode::generate();
+        $this->post('/kurulum', [], ['Origin' => 'http://evil.example'])->assertForbidden()
+            ->assertSee('Cloudflare')
+            ->assertSee('Full')
+            ->assertSee('TRUSTED_PROXIES');
+    }
+
+    public function test_install_responses_are_not_cacheable(): void
+    {
+        $code = SetupCode::generate();
+        $this->assertNoStore($this->get('/kurulum')->assertOk());
+        $this->assertNoStore($this->post('/kurulum', [], ['Origin' => 'https://evil.example'])->assertForbidden());
+        $this->assertNoStore($this->install($this->validPayload($code === '0000-0000' ? '1111-1111' : '0000-0000'))->assertStatus(422));
+        $this->assertNoStore($this->get('/')->assertRedirect('/kurulum'));
+        $this->assertNoStore($this->getJson('/api/doctors')->assertStatus(503));
+    }
+
+    public function test_successful_install_response_is_not_cacheable(): void
+    {
+        $this->noSuperAdmin();
+        $this->assertNoStore($this->install($this->validPayload(SetupCode::generate()))->assertOk());
+    }
+
+    private function assertNoStore($response): void
+    {
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+    }
+
+    public function test_code_file_that_cannot_be_deleted_is_reported(): void
+    {
+        $this->noSuperAdmin();
+        $codePath = $this->codePath;
+        // Leaves a directory at the code path so the final unlink() fails.
+        $this->app->instance(SiteInstaller::class, new class($codePath) extends SiteInstaller
+        {
+            public function __construct(private string $codePath) {}
+
+            public function createSuperAdmin(string $name, string $email, string $password): AdminUser
+            {
+                $admin = parent::createSuperAdmin($name, $email, $password);
+                unlink($this->codePath);
+                mkdir($this->codePath);
+
+                return $admin;
+            }
+        });
+        $payload = $this->validPayload(SetupCode::generate());
+
+        try {
+            $this->install($payload)->assertStatus(500)
+                ->assertSee('Kurulum kodu dosyası silinemedi: storage/app/kurulum.json dosyasını silin.')
+                ->assertDontSee('Kurulum tamamlandı');
+        } finally {
+            @rmdir($codePath);
+        }
     }
 
     public function test_db_error_during_install_shows_generic_message(): void

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\AdminUser;
 use App\Services\SiteInstaller;
+use App\Support\SetupCode;
 use Illuminate\Console\Command;
 use RuntimeException;
 
@@ -45,6 +46,11 @@ class SiteInstall extends Command
             $this->warn('Süper yönetici oluşturulmadı (etkileşimsiz mod). Oluşturmak için komutu --no-interaction olmadan tekrar çalıştırın: php artisan site:install');
         }
 
+        // Installed now: a leftover web-installer code would keep redirecting the site to /kurulum.
+        if ($installer->hasSuperAdmin() && ! SetupCode::consume()) {
+            $this->warn('Kurulum kodu dosyası silinemedi; elle silin: '.config('install.code_path'));
+        }
+
         $this->info('Kurulum tamamlandı. /admin adresinden giriş yapıp Site Ayarları, Sayfalar ve Merkezler bölümlerini doldurun.');
 
         return self::SUCCESS;
@@ -69,7 +75,13 @@ class SiteInstall extends Command
             if ($answer === null) {
                 return $this->abortInput();
             }
-            if (trim((string) $answer) !== '') {
+            if (trim((string) $answer) === '') {
+                continue;
+            }
+            $error = $installer->validateAdminName((string) $answer);
+            if ($error !== null) {
+                $this->error($error);
+            } else {
                 $name = trim((string) $answer);
             }
         }

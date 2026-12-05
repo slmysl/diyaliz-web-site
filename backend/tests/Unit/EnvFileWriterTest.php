@@ -76,4 +76,13 @@ class EnvFileWriterTest extends TestCase
         (new EnvFileWriter($this->path))->set(['B' => '3']);
         $this->assertSame("A=1\r\nB=3\r\n", file_get_contents($this->path));
     }
+
+    public function test_replaces_every_duplicate_key(): void
+    {
+        file_put_contents($this->path, "A=1\nB=2\nC=3\nB=4\n");
+        $w = new EnvFileWriter($this->path);
+        $w->set(['B' => '5']);
+        $this->assertSame("A=1\nB=5\nC=3\nB=5\n", file_get_contents($this->path));
+        $this->assertSame('5', $w->get('B'));
+    }
 }

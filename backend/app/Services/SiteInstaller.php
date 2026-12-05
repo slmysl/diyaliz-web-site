@@ -44,17 +44,27 @@ class SiteInstaller
         return AdminUser::query()->where('role', AdminRole::SUPER_ADMIN)->exists();
     }
 
-    /** Checks that do not touch the database (usable before it is configured). */
-    public function validateAdminFields(string $name, string $email, string $password): ?string
+    public function validateAdminName(string $name): ?string
     {
         $name = trim($name);
-        $email = trim($email);
-
         if ($name === '') {
             return 'Ad soyad zorunludur.';
         }
         if (mb_strlen($name) > 120) {
             return 'Ad soyad en fazla 120 karakter olabilir.';
+        }
+
+        return null;
+    }
+
+    /** Checks that do not touch the database (usable before it is configured). */
+    public function validateAdminFields(string $name, string $email, string $password): ?string
+    {
+        $email = trim($email);
+
+        $nameError = $this->validateAdminName($name);
+        if ($nameError !== null) {
+            return $nameError;
         }
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             return 'Geçerli bir e-posta adresi girin.';

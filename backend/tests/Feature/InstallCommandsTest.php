@@ -71,18 +71,35 @@ class InstallCommandsTest extends TestCase
             ->assertExitCode(0);
     }
 
-    public function test_status_connection_failure_returns_1(): void
+    public function test_status_connection_failure_returns_4(): void
+    {
+        $this->withUnreachableDatabase(function (): void {
+            $this->artisan('site:install-status')
+                ->expectsOutput('Veritabanına bağlanılamadı.')
+                ->assertExitCode(4);
+            $this->assertFalse(SetupCode::exists());
+        });
+    }
+
+    private function superAdmin(): void
+    {
+        AdminUser::create([
+            'name' => 'Test',
+            'email' => uniqid('s-', true).'@example.invalid',
+            'passwordHash' => password_hash('uzun-sifre-12345', PASSWORD_DEFAULT),
+            'role' => AdminRole::SUPER_ADMIN,
+            'isActive' => true,
+        ]);
+    }
+
+    private function withUnreachableDatabase(callable $callback): void
     {
         $conn = config('database.default');
         $originalPort = config("database.connections.$conn.port");
         try {
             config(["database.connections.$conn.port" => 1]);
             DB::purge($conn);
-
-            $this->artisan('site:install-status')
-                ->expectsOutput('Veritabanına bağlanılamadı.')
-                ->assertExitCode(1);
-            $this->assertFalse(SetupCode::exists());
+            $callback();
         } finally {
             config(["database.connections.$conn.port" => $originalPort]);
             DB::purge($conn);
@@ -90,12 +107,74 @@ class InstallCommandsTest extends TestCase
         }
     }
 
-    public function test_setup_code_prints_and_writes_file(): void
+    public function test_setup_code_prints_and_writes_file_when_install_needed(): void
     {
+        $this->beginTx();
+        AdminUser::query()->where('role', AdminRole::SUPER_ADMIN)->delete();
+
         $this->artisan('site:setup-code')
             ->expectsOutputToContain('KOD: ')
             ->assertExitCode(0);
 
         $this->assertTrue(SetupCode::exists());
+    }
+
+    public function test_setup_code_refuses_on_installed_site(): void
+    {
+        $this->beginTx();
+        $this->superAdmin();
+
+        $this->artisan('site:setup-code')
+            ->expectsOutputToContain('Site kurulu')
+            ->doesntExpectOutputToContain('KOD: ')
+            ->assertExitCode(1);
+
+        $this->assertFileDoesNotExist($this->codePath);
+    }
+
+    public function test_setup_code_force_overrides_the_check(): void
+    {
+        $this->beginTx();
+        $this->superAdmin();
+
+        $this->artisan('site:setup-code', ['--force' => true])
+            ->expectsOutputToContain('KOD: ')
+            ->assertExitCode(0);
+
+        $this->assertTrue(SetupCode::exists());
+    }
+
+    public function test_setup_code_refuses_when_database_unreachable(): void
+    {
+        $this->withUnreachableDatabase(function (): void {
+            $this->artisan('site:setup-code')
+                ->expectsOutputToContain('Veritabanına bağlanılamadı')
+                ->doesntExpectOutputToContain('KOD: ')
+                ->assertExitCode(1);
+            $this->assertFileDoesNotExist($this->codePath);
+        });
+    }
+
+    public function test_setup_code_clear_removes_file_without_status_check(): void
+    {
+        SetupCode::generate();
+        $this->withUnreachableDatabase(function (): void {
+            $this->artisan('site:setup-code', ['--clear' => true])->assertExitCode(0);
+            $this->assertFileDoesNotExist($this->codePath);
+
+            $this->artisan('site:setup-code', ['--clear' => true])->assertExitCode(0);
+        });
+    }
+
+    public function test_setup_code_clear_fails_when_file_cannot_be_removed(): void
+    {
+        mkdir($this->codePath);
+        try {
+            $this->artisan('site:setup-code', ['--clear' => true])
+                ->expectsOutputToContain('silinemedi')
+                ->assertExitCode(1);
+        } finally {
+            @rmdir($this->codePath);
+        }
     }
 }

@@ -34,7 +34,7 @@ final class EnvFileWriter
                 '/^'.preg_quote($key, '/').'=[^\r\n]*/m',
                 fn () => $line,
                 $content,
-                1,
+                -1,
                 $count,
             );
             if ($count === 0) {

@@ -25,12 +25,12 @@ class InstallController extends Controller
         $status = SetupCode::status();
         $blocked = $status === 'ok' ? null : $status;
 
-        return response()->view('install.index', [
+        return $this->noStore(response()->view('install.index', [
             'defaults' => $this->defaults($request),
             'errors' => [],
             'blocked' => $blocked,
             'remaining' => $blocked === null ? SetupCode::remainingAttempts() : null,
-        ]);
+        ]));
     }
 
     public function store(Request $request, SiteInstaller $installer): Response
@@ -38,8 +38,18 @@ class InstallController extends Controller
         if (! SetupCode::exists()) {
             abort(404);
         }
+
+        return $this->noStore($this->process($request, $installer));
+    }
+
+    private function process(Request $request, SiteInstaller $installer): Response
+    {
         if (! $this->originMatches($request)) {
-            abort(403);
+            return $this->message('İstek reddedildi', [
+                'Form, tarayıcıda açık olan adresle aynı adresten (http/https ve alan adı) gönderilmedi.',
+                'Site Cloudflare gibi bir vekil sunucunun arkasındaysa ve tarayıcı https kullanırken sunucuya http ile ulaşılıyorsa bu hata görülür. Cloudflare\'de SSL/TLS modunu "Full" (veya "Full (strict)") yapın ya da vekil sunucunun IP adreslerini .env dosyasındaki TRUSTED_PROXIES değerine ekleyin.',
+                'Ardından /kurulum sayfasını yenileyip formu tekrar gönderin.',
+            ], 403);
         }
 
         $input = $this->input($request);
@@ -121,7 +131,12 @@ class InstallController extends Controller
         }
 
         // 6. Finish
-        SetupCode::consume();
+        if (! SetupCode::consume()) {
+            return $this->message('Kurulum kodu silinemedi', [
+                'Kurulum kodu dosyası silinemedi: storage/app/kurulum.json dosyasını silin.',
+                'Dosya silinene kadar site kurulum ekranına yönlenir.',
+            ], 500);
+        }
         if (config('install.cache_after_install')) {
             $this->rebuildCaches();
         }
@@ -323,6 +338,20 @@ class InstallController extends Controller
                 // Best effort: the next deploy caches again.
             }
         }
+    }
+
+    /** The page carries the setup form or install state: browsers and proxies must not keep it. */
+    private function noStore(Response $response): Response
+    {
+        $response->headers->set('Cache-Control', 'no-store');
+
+        return $response;
+    }
+
+    /** @param  list<string>  $lines */
+    private function message(string $title, array $lines, int $status): Response
+    {
+        return response()->view('install.message', ['title' => $title, 'lines' => $lines], $status);
     }
 
     private function blocked(string $status): Response
