@@ -43,15 +43,17 @@ Mevcut sıra korunur, başına ve ortasına şu eklenir:
      - `.env` ve `storage`, `bootstrap/cache`, medya klasörü web kullanıcısına (`www`) verilir; `.env` web kullanıcısınca yazılabilir olur.
      - Terminale büyük harflerle `KURULUM: <APP_URL veya "https://<alan-adınız>">/kurulum  KOD: 4831-2756` yazılır.
      - Migrate, seed, önbellek ve sağlık kontrolü atlanır; betik `0` ile biter (aaPanel deploy'u başarısız saymasın).
-   - `1` veritabanı ayarlı ama bağlanılamıyor → hata mesajıyla `1`.
+   - `4` veritabanı ayarlı ama bağlanılamıyor → betik hata mesajıyla `1` döner.
+   - Başka bir kod (uygulama başlatılamadı, ör. eski bağımlılıklar) → composer henüz çalışmadıysa çalıştırılır ve durum bir kez daha sorulur; yine 0/3/4 değilse betik "Uygulama başlatılamadı" ve artisan çıktısıyla `1` döner.
+   - Kurulu sitede (`0`) kalmış kurulum kodu `artisan site:setup-code --clear` ile silinir.
 4. Kurulu modda, `.env` sahibi web kullanıcısıysa betik `.env`'yi `root:www`, `640` yapar (ekranın açtığı yazma iznini geri alır). Root değilse uyarı verir.
 
 Betik her bekleme modunda çalıştığında **yeni** kod üretir; eskisi geçersiz olur.
 
 ### 2. Artisan komutları
 
-- `site:install-status` — Yukarıdaki "kurulum gerekli mi" kuralını uygular, bir satır açıklama yazar ve `0`/`3`/`1` döner. Bağlantı hatalarını yakalar, istisna fırlatmaz.
-- `site:setup-code` — 8 haneli rastgele sayısal kod üretir (`random_int`), `XXXX-XXXX` biçiminde yazdırır, `storage/app/kurulum.json` dosyasına `{"hash": password_hash(kod), "attempts": 0, "expiresAt": şimdi+24 saat}` yazar (izin `0600`, sahibi betik tarafından `www` yapılır).
+- `site:install-status` — Yukarıdaki "kurulum gerekli mi" kuralını uygular, bir satır açıklama yazar ve `0`/`3`/`4` döner. Bağlantı hatalarını yakalar, istisna fırlatmaz.
+- `site:setup-code` — Yalnızca durum `3` iken çalışır (`--force` bu kontrolü atlar; `--clear` kod dosyasını siler). 8 haneli rastgele sayısal kod üretir (`random_int`), `XXXX-XXXX` biçiminde yazdırır, `storage/app/kurulum.json` dosyasına `{"hash": password_hash(kod), "attempts": 0, "expiresAt": şimdi+24 saat}` yazar (izin `0600`, sahibi betik tarafından `www` yapılır).
 
 ### 3. `SiteInstaller` servisi (`app/Services/SiteInstaller.php`)
 

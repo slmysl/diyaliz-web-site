@@ -52,6 +52,10 @@ Her diyaliz şirketi kendi alan adı, klasörü, veritabanı ve `.env` dosyasıy
    - **Şemalar**: kurumsal faaliyet ve organizasyon şemaları.
    - **Rol İzinleri**: diğer yöneticilerin yetkileri.
 
+Kurulum ekranı sorunları:
+- Form gönderilince "İstek reddedildi" (403) görünüyorsa tarayıcı https kullanırken sunucuya http ile ulaşılıyordur. Cloudflare kullanıyorsanız SSL/TLS modunu "Full" (veya "Full (strict)") yapın ya da vekil sunucunun IP adreslerini `.env` içindeki `TRUSTED_PROXIES` değerine ekleyin.
+- Kod 10 hatalı denemeden sonra kilitlenir, 24 saat sonra da geçersiz olur. Yeni kod için betiği tekrar çalıştırın.
+
 Elle kurulum (betiksiz): `backend/.env.example` dosyasını `backend/.env` olarak kopyalayıp `APP_URL`, `DB_*` ve `MEDIA_ROOT` değerlerini doldurun, ardından `composer install --no-dev --optimize-autoloader`, `php artisan key:generate` ve `php artisan site:install` komutlarını çalıştırın (yönetici bilgilerini sorar; `--no-interaction` ile yönetici oluşturmaz, komut tekrar çalıştırılabilir ve mevcut veriyi bozmaz).
 
 ## Mevcut Afyon Can kurulumunu güncelleme
@@ -60,7 +64,7 @@ Elle kurulum (betiksiz): `backend/.env.example` dosyasını `backend/.env` olara
 
 ## Deploy sonrası betik (aaPanel)
 
-Her deploy'dan (`git pull`) sonra `scripts/post-deploy.sh` çalıştırılır. Kurulum yapılmamışsa web kurulum ekranının adresini ve kodunu yazdırıp durur; kurulu sitede sırasıyla: `vendor` klasörü yoksa (ilk kurulum) bağımlılıkları kurar ve boş `APP_KEY` değerini üretir, siteyi kısa süre bakım moduna alır, `composer install --no-dev` çalıştırır, `php artisan migrate --force` ile veritabanını günceller, eksik varsayılan şemaları ekler, yapılandırma/rota/görünüm önbelleklerini yeniler, `storage`, `bootstrap/cache` ve görsel klasörünün sahibini web kullanıcısı (`www`) yapar, bakım modundan çıkar ve `/api/health` adresini kontrol eder. Tekrar çalıştırmak güvenlidir.
+Her deploy'dan (`git pull`) sonra `scripts/post-deploy.sh` çalıştırılır. Kurulum yapılmamışsa web kurulum ekranının adresini ve kodunu yazdırıp durur; kurulu sitede sırasıyla: `vendor` klasörü yoksa (ilk kurulum) bağımlılıkları kurar ve boş `APP_KEY` değerini üretir, kalmış kurulum kodunu siler, siteyi kısa süre bakım moduna alır, `composer install --no-dev` çalıştırır, `php artisan migrate --force` ile veritabanını günceller, eksik varsayılan şemaları ekler, yapılandırma/rota/görünüm önbelleklerini yeniler, `storage`, `bootstrap/cache` ve görsel klasörünün sahibini web kullanıcısı (`www`) yapar, bakım modundan çıkar ve `/api/health` adresini kontrol eder. Tekrar çalıştırmak güvenlidir.
 
 aaPanel'de sitenin Git/deploy ayarlarındaki "deploy sonrası komut" (post-deploy script) alanına:
 

@@ -23,7 +23,7 @@
 
 ## Review Focus
 
-1. Kurulu canlı sitede veritabanı geçici olarak erişilemezken betik çalışırsa: kod üretilmemeli, betik hata ile bitmeli, site `/kurulum`'a yönlenmemeli. (Task 4 testi: `DB_USERNAME` dolu + bağlantı hatası → çıkış 1.)
+1. Kurulu canlı sitede veritabanı geçici olarak erişilemezken betik çalışırsa: kod üretilmemeli, betik hata ile bitmeli, site `/kurulum`'a yönlenmemeli. (Task 4 testi: `DB_USERNAME` dolu + bağlantı hatası → çıkış 4.)
 2. Testte kurulum ekranının veritabanı denemesi aynı bağlantı bilgileriyle `DB::purge` yaparsa `DatabaseTransactions` kopar ve test verisi kalıcı olur: bilgiler mevcut yapılandırmayla aynıysa purge yapılmamalı. (Task 6 testi, test sonunda oluşturulan yöneticinin geri alındığını doğrular.)
 3. Parola alanı boş bırakılınca `.env`'deki mevcut parola kullanılmalı, `DB_PASSWORD=` boş yazılmamalı. (Task 6 testi.)
 4. `.env` değerinde `#`, boşluk, `"` veya `$` varsa (MySQL parolaları sık içerir) satır Laravel tarafından aynı değere geri okunmalı. (Task 1 testi: yazılan dosya `Dotenv` ile parse edilip karşılaştırılır.)
@@ -116,7 +116,7 @@
 
 **Interfaces:**
 - Consumes: `SetupCode::generate()` (Task 2), `SiteInstaller::hasSuperAdmin()` (Task 3).
-- Produces: `site:install-status` çıkış kodları `0` kurulu, `3` kurulum gerekli, `1` bağlantı hatası; bir satır Türkçe açıklama. `site:setup-code` kodu yazdırır: tek satır `KOD: XXXX-XXXX`.
+- Produces: `site:install-status` çıkış kodları `0` kurulu, `3` kurulum gerekli, `4` bağlantı hatası (son düzeltme turunda `1`den `4`e alındı); bir satır Türkçe açıklama. `site:setup-code` kodu yazdırır: tek satır `KOD: XXXX-XXXX`.
 
 - [ ] **Step 1: Write the failing tests**
   - `test_status_needs_install_when_db_username_empty`: `config(['database.connections.mysql.username' => ''])` → çıkış 3, bağlantı denenmez.
@@ -186,7 +186,7 @@
 - Modify: `scripts/post-deploy.sh`, `README.md` ("Yeni merkez kurulumu"), `backend/public/build/*` (derleme)
 
 **Interfaces:**
-- Consumes: `site:install-status` (0/3/1), `site:setup-code` (`KOD: XXXX-XXXX`).
+- Consumes: `site:install-status` (0/3/4), `site:setup-code` (`KOD: XXXX-XXXX`).
 
 - [ ] **Step 1: Betik** (spec §1):
   - `.env` yoksa `.env.example` kopyala, `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=warning` yaz (`sed -i`).
