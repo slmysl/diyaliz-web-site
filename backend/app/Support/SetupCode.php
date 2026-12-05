@@ -89,7 +89,7 @@ final class SetupCode
     {
         $fh = fopen(self::path(), 'c+');
         if ($fh === false) {
-            throw new \RuntimeException('Kurulum kodu dosyasý açýlamadý.');
+            throw new \RuntimeException('Kurulum kodu dosyasÄ± aÃ§Ä±lamadÄ±.');
         }
         flock($fh, LOCK_EX);
 
