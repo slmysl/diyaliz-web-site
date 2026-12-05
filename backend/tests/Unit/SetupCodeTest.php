@@ -98,4 +98,21 @@ class SetupCodeTest extends TestCase
         $this->assertFalse(SetupCode::exists());
         $this->assertSame('expired', SetupCode::verify('12345678'));
     }
+
+    public function test_status_reports_state_without_counting_attempts(): void
+    {
+        SetupCode::generate();
+        $this->assertSame('ok', SetupCode::status());
+        $this->assertSame(10, SetupCode::remainingAttempts());
+
+        $data = json_decode(file_get_contents($this->path), true);
+        $data['attempts'] = 10;
+        file_put_contents($this->path, json_encode($data));
+        $this->assertSame('locked', SetupCode::status());
+
+        $data['attempts'] = 0;
+        $data['expiresAt'] = time() - 1;
+        file_put_contents($this->path, json_encode($data));
+        $this->assertSame('expired', SetupCode::status());
+    }
 }

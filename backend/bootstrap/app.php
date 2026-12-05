@@ -5,6 +5,8 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use App\Http\Middleware\RedirectToInstaller;
 use Illuminate\Validation\ValidationException;
 use App\Http\Middleware\RequireAdminPermission;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -16,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (): void {
+            Route::middleware([])->group(base_path('routes/install.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $trustedProxySetting = (string) env('TRUSTED_PROXIES', '127.0.0.1,::1');
@@ -46,6 +51,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 | Request::HEADER_X_FORWARDED_HOST
                 | Request::HEADER_X_FORWARDED_PROTO,
         );
+        $middleware->web(prepend: [RedirectToInstaller::class]);
+        $middleware->api(prepend: [RedirectToInstaller::class]);
         $middleware->statefulApi();
         $middleware->redirectGuestsTo('/admin/giris');
         $middleware->alias(['permission' => RequireAdminPermission::class]);

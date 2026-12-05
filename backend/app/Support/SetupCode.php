@@ -59,6 +59,17 @@ final class SetupCode
         }
     }
 
+    /** Read-only state check; never counts an attempt. @return string 'ok'|'locked'|'expired' */
+    public static function status(): string
+    {
+        $data = self::read();
+        if ($data === null || time() > $data['expiresAt']) {
+            return 'expired';
+        }
+
+        return $data['attempts'] >= (int) config('install.max_attempts') ? 'locked' : 'ok';
+    }
+
     public static function remainingAttempts(): int
     {
         $data = self::read();
