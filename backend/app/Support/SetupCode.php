@@ -6,7 +6,7 @@ final class SetupCode
 {
     public static function exists(): bool
     {
-        return is_file(self::path());
+        return self::read() !== null;
     }
 
     public static function generate(): string
@@ -16,7 +16,7 @@ final class SetupCode
         if (! is_dir($dir)) {
             mkdir($dir, 0775, true);
         }
-        $fh = self::open();
+        $fh = self::open('c+');
         @chmod(self::path(), 0600);
         self::store($fh, [
             'hash' => password_hash($digits, PASSWORD_DEFAULT),
@@ -32,10 +32,10 @@ final class SetupCode
     /** @return string 'ok'|'wrong'|'locked'|'expired' */
     public static function verify(string $input): string
     {
-        if (! is_file(self::path())) {
+        $fh = self::open('r+');
+        if ($fh === null) {
             return 'expired';
         }
-        $fh = self::open();
         try {
             $data = self::load($fh);
             if ($data === null || time() > $data['expiresAt']) {
@@ -71,8 +71,8 @@ final class SetupCode
 
     public static function consume(): void
     {
-        if (is_file(self::path())) {
-            $fh = self::open();
+        $fh = self::open('r+');
+        if ($fh !== null) {
             flock($fh, LOCK_UN);
             fclose($fh);
         }
@@ -84,11 +84,14 @@ final class SetupCode
         return (string) config('install.code_path');
     }
 
-    /** Opens the code file (creating it) and takes an exclusive lock. */
-    private static function open()
+    /** Opens the code file ('c+' creates it, 'r+' returns null when missing) and takes an exclusive lock. */
+    private static function open(string $mode)
     {
-        $fh = fopen(self::path(), 'c+');
+        $fh = @fopen(self::path(), $mode);
         if ($fh === false) {
+            if ($mode === 'r+') {
+                return null;
+            }
             throw new \RuntimeException('Kurulum kodu dosyası açılamadı.');
         }
         flock($fh, LOCK_EX);

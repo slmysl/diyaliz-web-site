@@ -59,6 +59,20 @@ class SetupCodeTest extends TestCase
         $this->assertSame(8, SetupCode::remainingAttempts());
     }
 
+    public function test_verify_after_consume_does_not_recreate_file(): void
+    {
+        $code = SetupCode::generate();
+        SetupCode::consume();
+        $this->assertSame('expired', SetupCode::verify($code));
+        $this->assertFileDoesNotExist($this->path);
+    }
+
+    public function test_empty_file_does_not_count_as_existing(): void
+    {
+        file_put_contents($this->path, '');
+        $this->assertFalse(SetupCode::exists());
+    }
+
     public function test_expired(): void
     {
         $code = SetupCode::generate();
