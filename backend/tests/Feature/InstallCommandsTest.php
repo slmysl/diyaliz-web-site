@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\AdminRole;
 use App\Models\AdminUser;
+use App\Services\SiteInstaller;
 use App\Support\SetupCode;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -79,6 +80,20 @@ class InstallCommandsTest extends TestCase
                 ->assertExitCode(4);
             $this->assertFalse(SetupCode::exists());
         });
+    }
+
+    public function test_status_does_not_report_app_errors_as_database_unreachable(): void
+    {
+        $this->app->instance(SiteInstaller::class, new class extends SiteInstaller
+        {
+            public function hasSuperAdmin(): bool
+            {
+                throw new \Error('Class "Eski" not found');
+            }
+        });
+
+        $this->expectException(\Error::class);
+        $this->artisan('site:install-status')->run();
     }
 
     private function superAdmin(): void

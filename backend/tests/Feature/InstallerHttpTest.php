@@ -47,8 +47,8 @@ class InstallerHttpTest extends TestCase
 
     public function test_without_code_file_install_routes_404_and_home_ok(): void
     {
-        $this->get('/kurulum')->assertNotFound();
-        $this->post('/kurulum')->assertNotFound();
+        $this->assertNoStore($this->get('/kurulum')->assertNotFound());
+        $this->assertNoStore($this->post('/kurulum')->assertNotFound());
         $this->get('/')->assertOk();
     }
 

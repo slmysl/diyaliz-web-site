@@ -19,7 +19,7 @@ class InstallController extends Controller
     public function show(Request $request): Response
     {
         if (! SetupCode::exists()) {
-            abort(404);
+            abort(404, '', ['Cache-Control' => 'no-store']);
         }
 
         $status = SetupCode::status();
@@ -36,7 +36,7 @@ class InstallController extends Controller
     public function store(Request $request, SiteInstaller $installer): Response
     {
         if (! SetupCode::exists()) {
-            abort(404);
+            abort(404, '', ['Cache-Control' => 'no-store']);
         }
 
         return $this->noStore($this->process($request, $installer));

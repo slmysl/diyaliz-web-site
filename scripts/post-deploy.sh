@@ -141,8 +141,9 @@ esac
 if [[ "$INSTALL_STATUS" == 3 ]]; then
     say "Kurulum bekleniyor: web kurulum ekranı hazırlanıyor"
     artisan optimize:clear >/dev/null || true
-    SETUP_LINE="$(artisan site:setup-code | grep -E '^KOD:' | tail -n1 || true)"
-    [[ -n "$SETUP_LINE" ]] || fail "Kurulum kodu üretilemedi (php artisan site:setup-code)."
+    SETUP_OUTPUT="$(artisan site:setup-code 2>&1 || true)"
+    SETUP_LINE="$(printf '%s\n' "$SETUP_OUTPUT" | grep -E '^KOD:' | tail -n1 || true)"
+    [[ -n "$SETUP_LINE" ]] || fail "Kurulum kodu üretilemedi (php artisan site:setup-code): $SETUP_OUTPUT"
 
     # Kod dosyası, .env ve yazılabilir klasörler web kullanıcısına verilir (kod yazdırılmadan önce).
     writable_paths

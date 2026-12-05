@@ -5,7 +5,7 @@ namespace App\Support;
 use App\Services\SiteInstaller;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Throwable;
+use PDOException;
 
 /** "Does this site need the web installer?" — shared by site:install-status and site:setup-code. */
 final class InstallStatus
@@ -30,7 +30,9 @@ final class InstallStatus
             if (! Schema::hasTable('AdminUser') || ! app(SiteInstaller::class)->hasSuperAdmin()) {
                 return [self::NEEDS_INSTALL, 'Kurulum gerekli: süper yönetici yok.'];
             }
-        } catch (Throwable) {
+        } catch (PDOException) {
+            // Only database failures (QueryException included). Other errors mean the app itself
+            // cannot run; they propagate so the command exits non-zero and the script can retry.
             return [self::DB_UNREACHABLE, 'Veritabanına bağlanılamadı.'];
         }
 
