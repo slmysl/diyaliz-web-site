@@ -12,17 +12,19 @@ final class SetupCode
     public static function generate(): string
     {
         $digits = str_pad((string) random_int(0, 99999999), 8, '0', STR_PAD_LEFT);
-        $path = self::path();
-        $dir = dirname($path);
+        $dir = dirname(self::path());
         if (! is_dir($dir)) {
             mkdir($dir, 0775, true);
         }
-        self::write([
+        $fh = self::open();
+        @chmod(self::path(), 0600);
+        self::store($fh, [
             'hash' => password_hash($digits, PASSWORD_DEFAULT),
             'attempts' => 0,
             'expiresAt' => time() + (int) config('install.ttl_hours') * 3600,
         ]);
-        @chmod($path, 0600);
+        flock($fh, LOCK_UN);
+        fclose($fh);
 
         return substr($digits, 0, 4).'-'.substr($digits, 4);
     }
@@ -30,22 +32,31 @@ final class SetupCode
     /** @return string 'ok'|'wrong'|'locked'|'expired' */
     public static function verify(string $input): string
     {
-        $data = self::read();
-        if ($data === null || time() > $data['expiresAt']) {
+        if (! is_file(self::path())) {
             return 'expired';
         }
-        $max = (int) config('install.max_attempts');
-        if ($data['attempts'] >= $max) {
-            return 'locked';
-        }
-        $digits = preg_replace('/\D+/', '', $input) ?? '';
-        if ($digits !== '' && password_verify($digits, $data['hash'])) {
-            return 'ok';
-        }
-        $data['attempts']++;
-        self::write($data);
+        $fh = self::open();
+        try {
+            $data = self::load($fh);
+            if ($data === null || time() > $data['expiresAt']) {
+                return 'expired';
+            }
+            $max = (int) config('install.max_attempts');
+            if ($data['attempts'] >= $max) {
+                return 'locked';
+            }
+            $digits = preg_replace('/\D+/', '', $input) ?? '';
+            if ($digits !== '' && password_verify($digits, $data['hash'])) {
+                return 'ok';
+            }
+            $data['attempts']++;
+            self::store($fh, $data);
 
-        return $data['attempts'] >= $max ? 'locked' : 'wrong';
+            return $data['attempts'] >= $max ? 'locked' : 'wrong';
+        } finally {
+            flock($fh, LOCK_UN);
+            fclose($fh);
+        }
     }
 
     public static function remainingAttempts(): int
@@ -60,6 +71,11 @@ final class SetupCode
 
     public static function consume(): void
     {
+        if (is_file(self::path())) {
+            $fh = self::open();
+            flock($fh, LOCK_UN);
+            fclose($fh);
+        }
         @unlink(self::path());
     }
 
@@ -68,22 +84,53 @@ final class SetupCode
         return (string) config('install.code_path');
     }
 
+    /** Opens the code file (creating it) and takes an exclusive lock. */
+    private static function open()
+    {
+        $fh = fopen(self::path(), 'c+');
+        if ($fh === false) {
+            throw new \RuntimeException('Kurulum kodu dosyasý açýlamadý.');
+        }
+        flock($fh, LOCK_EX);
+
+        return $fh;
+    }
+
     private static function read(): ?array
     {
-        $raw = @file_get_contents(self::path());
-        if ($raw === false) {
+        if (! is_file(self::path())) {
             return null;
         }
-        $data = json_decode($raw, true);
-        if (! is_array($data) || ! isset($data['hash'], $data['attempts'], $data['expiresAt'])) {
+        $fh = fopen(self::path(), 'r');
+        if ($fh === false) {
             return null;
         }
+        flock($fh, LOCK_SH);
+        $data = self::load($fh);
+        flock($fh, LOCK_UN);
+        fclose($fh);
 
         return $data;
     }
 
-    private static function write(array $data): void
+    private static function load($fh): ?array
     {
-        file_put_contents(self::path(), json_encode($data), LOCK_EX);
+        rewind($fh);
+        $data = json_decode((string) stream_get_contents($fh), true);
+        if (! is_array($data) || ! isset($data['hash'], $data['attempts'], $data['expiresAt'])) {
+            return null;
+        }
+        $data['attempts'] = (int) $data['attempts'];
+        $data['expiresAt'] = (int) $data['expiresAt'];
+
+        return $data;
+    }
+
+    private static function store($fh, array $data): void
+    {
+        ftruncate($fh, 0);
+        rewind($fh);
+        fwrite($fh, json_encode($data));
+        fflush($fh);
     }
 }

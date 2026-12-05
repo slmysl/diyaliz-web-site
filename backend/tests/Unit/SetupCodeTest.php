@@ -42,12 +42,21 @@ class SetupCodeTest extends TestCase
     public function test_wrong_increments_and_locks_at_ten(): void
     {
         $code = SetupCode::generate();
+        $wrong = str_pad((string) (((int) str_replace('-', '', $code) + 1) % 100000000), 8, '0', STR_PAD_LEFT);
         for ($i = 0; $i < 9; $i++) {
-            $this->assertSame('wrong', SetupCode::verify('00000000x'.($code === '0000-0000' ? '1' : '')));
+            $this->assertSame('wrong', SetupCode::verify($wrong));
         }
         $this->assertSame(1, SetupCode::remainingAttempts());
-        $this->assertSame('locked', SetupCode::verify('1'));
+        $this->assertSame('locked', SetupCode::verify($wrong));
         $this->assertSame('locked', SetupCode::verify($code));
+    }
+
+    public function test_empty_and_non_digit_input_counts_as_wrong(): void
+    {
+        SetupCode::generate();
+        $this->assertSame('wrong', SetupCode::verify(''));
+        $this->assertSame('wrong', SetupCode::verify('abc-'));
+        $this->assertSame(8, SetupCode::remainingAttempts());
     }
 
     public function test_expired(): void
