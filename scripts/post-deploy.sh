@@ -44,9 +44,22 @@ PHP_VERSION="$("$PHP_BIN" -r 'echo PHP_VERSION;')"
     || fail "PHP $PHP_VERSION çok eski; en az 8.3 gerekli ($PHP_BIN)."
 
 [[ -f "$APP_DIR/artisan" ]] || fail "Laravel uygulaması bulunamadı: $APP_DIR"
-[[ -f "$APP_DIR/.env" ]]    || fail "$APP_DIR/.env yok. Önce .env dosyasını oluşturun (bkz. README: Yeni merkez kurulumu)."
 
 cd "$APP_DIR"
+
+# .env yoksa örnekten oluştur (ilk kurulum); veritabanı bilgilerini kurulum ekranı yazar.
+if [[ ! -f .env ]]; then
+    [[ -f .env.example ]] || fail "$APP_DIR/.env ve .env.example yok."
+    cp .env.example .env
+    set_env() {
+        if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else printf '%s=%s
+' "$1" "$2" >> .env; fi
+    }
+    set_env APP_ENV production
+    set_env APP_DEBUG false
+    set_env LOG_LEVEL warning
+    NEW_ENV=1
+fi
 artisan() { "$PHP_BIN" artisan "$@" --no-interaction; }
 
 # --- Composer -----------------------------------------------------------------
@@ -81,6 +94,58 @@ if ! grep -Eq '^APP_KEY=("?)base64:.+' .env && ! grep -Eq '^APP_KEY=[^"[:space:]
     say "Uygulama anahtarı oluşturuluyor (APP_KEY boştu)"
     grep -q '^APP_KEY=' .env || printf '\nAPP_KEY=\n' >> .env
     artisan key:generate --force >/dev/null && ok "APP_KEY oluşturuldu."
+fi
+
+# --- Kurulum durumu --------------------------------------------------------------
+set +e
+artisan site:install-status
+INSTALL_STATUS=$?
+set -e
+
+if [[ "$INSTALL_STATUS" == 1 ]]; then
+    fail "Veritabanına bağlanılamadı. .env içindeki DB_* bilgilerini kontrol edin."
+fi
+
+if [[ "$INSTALL_STATUS" == 3 ]]; then
+    say "Kurulum bekleniyor: web kurulum ekranı hazırlanıyor"
+    artisan optimize:clear >/dev/null || true
+    SETUP_LINE="$(artisan site:setup-code | grep -E '^KOD:' | tail -n1 || true)"
+    [[ -n "$SETUP_LINE" ]] || fail "Kurulum kodu üretilemedi (php artisan site:setup-code)."
+
+    P_MEDIA_ROOT="$("$PHP_BIN" artisan tinker --execute='echo config("media.root");' 2>/dev/null | tail -n1 || true)"
+    P_WRITABLE=("$APP_DIR/storage" "$APP_DIR/bootstrap/cache")
+    if [[ -n "$P_MEDIA_ROOT" ]]; then
+        mkdir -p "$P_MEDIA_ROOT"
+        P_WRITABLE+=("$P_MEDIA_ROOT")
+    fi
+    if [[ "$(id -u)" == 0 ]] && id "$WEB_USER" >/dev/null 2>&1; then
+        chown -R "$WEB_USER:$WEB_USER" "${P_WRITABLE[@]}" "$APP_DIR/.env"
+        chmod 660 "$APP_DIR/.env"
+    fi
+
+    P_URL="$(grep -E '^APP_URL=' .env | head -n1 | cut -d= -f2- | tr -d '"'"'"'')"
+    case "${P_URL%/}" in
+        ""|http://localhost*) SETUP_URL="https://<alan-adınız>/kurulum" ;;
+        *) SETUP_URL="${P_URL%/}/kurulum" ;;
+    esac
+
+    printf '
+[1;33m================================================================[0m
+'
+    printf '[1;33m  KURULUM GEREKLİ — tarayıcıdan tamamlayın[0m
+'
+    printf '[1;33m================================================================[0m
+'
+    printf '[1;32m  KURULUM: %s[0m
+' "$SETUP_URL"
+    printf '[1;32m  %s[0m
+' "$SETUP_LINE"
+    printf '[1;33m================================================================[0m
+'
+    printf '  Formu doldurduktan sonra bu betiği bir kez daha çalıştırın.
+
+'
+    exit 0
 fi
 
 say "Ortam"
@@ -138,6 +203,9 @@ fi
 if [[ "$(id -u)" == 0 ]] && id "$WEB_USER" >/dev/null 2>&1; then
     chown -R "$WEB_USER:$WEB_USER" "${WRITABLE[@]}"
     ok "Sahibi $WEB_USER yapıldı: ${WRITABLE[*]}"
+    if [[ "$(stat -c %U .env 2>/dev/null || true)" == "$WEB_USER" ]]; then
+        chown "root:$WEB_USER" .env && chmod 640 .env && ok ".env izinleri daraltıldı."
+    fi
 else
     for d in "${WRITABLE[@]}"; do
         [[ -w "$d" ]] || warn "$d yazılabilir değil; web kullanıcısına ($WEB_USER) yazma izni verin."

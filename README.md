@@ -39,22 +39,20 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 Her diyaliz şirketi kendi alan adı, klasörü, veritabanı ve `.env` dosyasıyla ayrı bir kurulumdur. Uygulama `backend/` klasöründeki Laravel projesidir.
 
-1. Kodu sunucudaki yeni klasöre kopyalayın (`backend/` klasörünün web kökü olarak `backend/public` gösterilmelidir).
-2. `backend/.env.example` dosyasını `backend/.env` olarak kopyalayıp şunları doldurun:
-   - `APP_URL` (sitenin tam adresi, örn. `https://ornek-diyaliz.com`)
-   - `DB_*` (yeni, boş bir MySQL veritabanı)
-   - `MEDIA_ROOT` (yüklenen görsellerin klasörü; mutlak yol önerilir, örn. `/www/wwwroot/<site-klasoru>/public/uploads`)
-   - `APP_KEY` boş bırakılabilir; bir sonraki adımdaki betik üretir.
-3. Deploy betiğini çalıştırın: `bash scripts/post-deploy.sh`. İlk kurulumda önce bağımlılıkları kurar (`vendor` yoksa), `APP_KEY` boşsa üretir, ardından tabloları ve şemaları oluşturur. Betik kullanılmayacaksa sıra: `composer install --no-dev --optimize-autoloader`, sonra `php artisan key:generate`.
-4. Kurulum komutunu çalıştırın: `php artisan site:install`
-   - Tabloları oluşturur, varsayılan şemaları yükler, tarafsız site ayarlarını yazar.
-   - Süper yönetici yoksa ad, e-posta ve şifre (en az 12 karakter) sorar. Etkileşimsiz çalıştırılırsa (`--no-interaction`) yönetici oluşturmaz; sonra komutu bayraksız tekrar çalıştırmanız yeterlidir. Komut tekrar çalıştırılabilir, mevcut veriyi bozmaz.
-5. `/admin` adresinden giriş yapıp içeriği doldurun:
+1. Kodu sunucudaki yeni klasöre çekin (`git clone`/`git pull`).
+2. Sitenin çalışma klasörünü (web kökü) `backend/public` olarak ayarlayın.
+3. Deploy betiğini çalıştırın: `bash scripts/post-deploy.sh`. Betik `.env` yoksa `.env.example`'dan oluşturur, bağımlılıkları kurar, `APP_KEY` üretir; kurulum henüz yapılmadıysa bir adres ve kurulum kodu yazdırıp durur (bakım moduna girmez, tablo oluşturmaz).
+4. Yazdırılan adresi (`https://<alan-adınız>/kurulum`) tarayıcıda açıp `KOD: XXXX-XXXX` kodunu girin.
+5. Formu doldurun: veritabanı bilgileri (yeni, boş bir MySQL veritabanı), site adresi ve ilk süper yönetici (şifre en az 12 karakter). Kurulum tabloları, varsayılan şemaları ve tarafsız site ayarlarını oluşturur.
+6. Betiği bir kez daha çalıştırın (önbellekler, izinler ve sağlık kontrolü için).
+7. `/admin` adresinden giriş yapıp içeriği doldurun:
    - **Site Ayarları**: site adı, logo, ana sayfa görseli, ana renk, iletişim bilgileri.
    - **Sayfalar**: Hakkımızda, Misyon ve Vizyon, Amaç ve Hedefler.
    - **Merkezler**: şirketin merkezleri.
    - **Şemalar**: kurumsal faaliyet ve organizasyon şemaları.
    - **Rol İzinleri**: diğer yöneticilerin yetkileri.
+
+Elle kurulum (betiksiz): `backend/.env.example` dosyasını `backend/.env` olarak kopyalayıp `APP_URL`, `DB_*` ve `MEDIA_ROOT` değerlerini doldurun, ardından `composer install --no-dev --optimize-autoloader`, `php artisan key:generate` ve `php artisan site:install` komutlarını çalıştırın (yönetici bilgilerini sorar; `--no-interaction` ile yönetici oluşturmaz, komut tekrar çalıştırılabilir ve mevcut veriyi bozmaz).
 
 ## Mevcut Afyon Can kurulumunu güncelleme
 
@@ -62,7 +60,7 @@ Her diyaliz şirketi kendi alan adı, klasörü, veritabanı ve `.env` dosyasıy
 
 ## Deploy sonrası betik (aaPanel)
 
-Her deploy'dan (`git pull`) sonra `scripts/post-deploy.sh` çalıştırılır. Betik sırasıyla: `vendor` klasörü yoksa (ilk kurulum) bağımlılıkları kurar ve boş `APP_KEY` değerini üretir, siteyi kısa süre bakım moduna alır, `composer install --no-dev` çalıştırır, `php artisan migrate --force` ile veritabanını günceller, eksik varsayılan şemaları ekler, yapılandırma/rota/görünüm önbelleklerini yeniler, `storage`, `bootstrap/cache` ve görsel klasörünün sahibini web kullanıcısı (`www`) yapar, bakım modundan çıkar ve `/api/health` adresini kontrol eder. Tekrar çalıştırmak güvenlidir.
+Her deploy'dan (`git pull`) sonra `scripts/post-deploy.sh` çalıştırılır. Kurulum yapılmamışsa web kurulum ekranının adresini ve kodunu yazdırıp durur; kurulu sitede sırasıyla: `vendor` klasörü yoksa (ilk kurulum) bağımlılıkları kurar ve boş `APP_KEY` değerini üretir, siteyi kısa süre bakım moduna alır, `composer install --no-dev` çalıştırır, `php artisan migrate --force` ile veritabanını günceller, eksik varsayılan şemaları ekler, yapılandırma/rota/görünüm önbelleklerini yeniler, `storage`, `bootstrap/cache` ve görsel klasörünün sahibini web kullanıcısı (`www`) yapar, bakım modundan çıkar ve `/api/health` adresini kontrol eder. Tekrar çalıştırmak güvenlidir.
 
 aaPanel'de sitenin Git/deploy ayarlarındaki "deploy sonrası komut" (post-deploy script) alanına:
 
