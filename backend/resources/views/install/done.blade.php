@@ -11,7 +11,7 @@
     <div class="w-full max-w-xl rounded-2xl bg-white p-8 shadow-2xl">
         <h1 class="text-xl font-extrabold text-slate-900">Kurulum tamamlandı</h1>
         @if(!empty($adminExisted))
-            <p class="mt-3 rounded-lg bg-amber-50 p-3 text-sm font-medium text-amber-800">Süper yönetici zaten mevcut olduğu için yeni bir hesap oluşturulmadı.</p>
+            <p class="mt-3 rounded-lg bg-amber-50 p-3 text-sm font-medium text-amber-800">Süper yönetici zaten mevcuttu; yeni bir hesap oluşturulmadı.</p>
         @endif
         <ul class="mt-4 list-disc space-y-2 pl-5 text-sm text-slate-600">
             <li>Site Ayarları'ndan site adı, logo ve iletişim bilgilerini doldurun.</li>

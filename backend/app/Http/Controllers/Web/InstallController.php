@@ -3,10 +3,15 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Services\SiteInstaller;
 use App\Support\EnvFileWriter;
 use App\Support\SetupCode;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+use Throwable;
 
 class InstallController extends Controller
 {
@@ -27,7 +32,7 @@ class InstallController extends Controller
         ]);
     }
 
-    public function store(Request $request): Response
+    public function store(Request $request, SiteInstaller $installer): Response
     {
         if (! SetupCode::exists()) {
             abort(404);
@@ -36,10 +41,316 @@ class InstallController extends Controller
             abort(403);
         }
 
-        return response('', 501);
+        $input = $this->input($request);
+
+        // 1. Code
+        $status = SetupCode::verify($input['code']);
+        if ($status === 'locked' || $status === 'expired') {
+            return $this->blocked($status);
+        }
+        if ($status !== 'ok') {
+            return $this->formError($request, $input, ['Kurulum kodu hatalı (kalan deneme: '.SetupCode::remainingAttempts().')']);
+        }
+
+        // 2. Fields (DB-free checks; e-mail uniqueness is checked after migrate)
+        $errors = $this->validateFields($input);
+        if ($errors !== []) {
+            return $this->formError($request, $input, $errors);
+        }
+        $appUrl = rtrim($input['appUrl'], '/');
+
+        $env = new EnvFileWriter((string) config('install.env_path'));
+        $password = $input['dbPassword'] !== '' ? $input['dbPassword'] : (string) ($this->envValue($env, 'DB_PASSWORD') ?? '');
+
+        // 3. Connection
+        $error = $this->connect([
+            'host' => $input['dbHost'],
+            'port' => $input['dbPort'],
+            'database' => $input['dbDatabase'],
+            'username' => $input['dbUsername'],
+            'password' => $password,
+        ]);
+        if ($error !== null) {
+            return $this->formError($request, $input, [$error]);
+        }
+
+        // 4. .env
+        try {
+            $env->set([
+                'DB_HOST' => $input['dbHost'],
+                'DB_PORT' => $input['dbPort'],
+                'DB_DATABASE' => $input['dbDatabase'],
+                'DB_USERNAME' => $input['dbUsername'],
+                'DB_PASSWORD' => $password,
+                'APP_URL' => $appUrl,
+                'SESSION_SECURE_COOKIE' => str_starts_with(strtolower($appUrl), 'https://') ? 'true' : 'false',
+                'MEDIA_ROOT' => $this->mediaRoot($env),
+            ]);
+        } catch (Throwable) {
+            return $this->formError($request, $input, ['.env yazılamadı; betiği root olarak tekrar çalıştırın.']);
+        }
+
+        // 5. Install
+        @set_time_limit(300);
+        $adminExisted = false;
+        try {
+            $installer->migrate();
+            $installer->seedDiagrams();
+            $installer->ensureSettings();
+            if ($installer->hasSuperAdmin()) {
+                $adminExisted = true;
+            } else {
+                $adminError = $installer->validateAdmin($input['adminName'], $input['adminEmail'], $input['adminPassword']);
+                if ($adminError !== null) {
+                    return $this->formError($request, $input, [$adminError]);
+                }
+                $installer->createSuperAdmin($input['adminName'], $input['adminEmail'], $input['adminPassword']);
+            }
+        } catch (RuntimeException $e) {
+            return $this->formError($request, $input, [$e->getMessage()]);
+        } catch (Throwable) {
+            return $this->formError($request, $input, ['Kurulum sırasında beklenmeyen bir hata oluştu. Tekrar deneyin.']);
+        }
+
+        // 6. Finish
+        SetupCode::consume();
+        if (config('install.cache_after_install')) {
+            $this->rebuildCaches();
+        }
+
+        return response()->view('install.done', ['adminExisted' => $adminExisted]);
     }
 
-    /** Origin (or Referer) host must equal the host the request was made to. */
+    /** @return array<string, string> */
+    private function input(Request $request): array
+    {
+        $fields = ['code', 'dbHost', 'dbPort', 'dbDatabase', 'dbUsername', 'dbPassword', 'appUrl',
+            'adminName', 'adminEmail', 'adminPassword', 'adminPasswordConfirmation'];
+        $input = [];
+        foreach ($fields as $field) {
+            $value = $request->request->all()[$field] ?? '';
+            $value = is_scalar($value) ? (string) $value : '';
+            $input[$field] = in_array($field, ['dbPassword', 'adminPassword', 'adminPasswordConfirmation'], true)
+                ? $value
+                : trim($value);
+        }
+
+        return $input;
+    }
+
+    /** @return list<string> */
+    private function validateFields(array $input): array
+    {
+        $errors = [];
+        foreach (['dbHost', 'dbPort', 'dbDatabase', 'dbUsername', 'dbPassword'] as $field) {
+            if (preg_match('/[\r\n\0]/', $input[$field])) {
+                $errors[] = 'Veritabanı bilgileri satır sonu içeremez.';
+                break;
+            }
+        }
+        if ($input['dbHost'] === '' || strlen($input['dbHost']) > 255) {
+            $errors[] = 'Veritabanı sunucusu zorunludur.';
+        }
+        if (! preg_match('/^\d{1,5}$/', $input['dbPort']) || (int) $input['dbPort'] < 1 || (int) $input['dbPort'] > 65535) {
+            $errors[] = 'Port 1 ile 65535 arasında olmalıdır.';
+        }
+        if (! preg_match('/^[A-Za-z0-9_$-]{1,64}$/', $input['dbDatabase'])) {
+            $errors[] = 'Veritabanı adı geçersiz.';
+        }
+        if ($input['dbUsername'] === '' || strlen($input['dbUsername']) > 255) {
+            $errors[] = 'Veritabanı kullanıcısı zorunludur.';
+        }
+        if (! $this->validAppUrl($input['appUrl'])) {
+            $errors[] = 'Site adresi geçersiz.';
+        }
+
+        // Same messages as SiteInstaller::validateAdmin, without touching the (possibly unconfigured) database.
+        if ($input['adminName'] === '') {
+            $errors[] = 'Ad soyad zorunludur.';
+        } elseif (mb_strlen($input['adminName']) > 120) {
+            $errors[] = 'Ad soyad en fazla 120 karakter olabilir.';
+        }
+        if (filter_var($input['adminEmail'], FILTER_VALIDATE_EMAIL) === false) {
+            $errors[] = 'Geçerli bir e-posta adresi girin.';
+        }
+        if (mb_strlen($input['adminPassword']) < 12) {
+            $errors[] = 'Şifre en az 12 karakter olmalıdır.';
+        } elseif ($input['adminPassword'] !== $input['adminPasswordConfirmation']) {
+            $errors[] = 'Şifreler eşleşmiyor.';
+        }
+
+        return $errors;
+    }
+
+    private function validAppUrl(string $url): bool
+    {
+        if (preg_match('/[\s\x00-\x1F]/', $url) || filter_var($url, FILTER_VALIDATE_URL) === false) {
+            return false;
+        }
+        $parts = parse_url($url);
+        if (! is_array($parts) || empty($parts['host'])) {
+            return false;
+        }
+        $scheme = strtolower($parts['scheme'] ?? '');
+
+        return in_array($scheme, ['http', 'https'], true)
+            && ! isset($parts['user'])
+            && ! isset($parts['query'])
+            && ! isset($parts['fragment'])
+            && in_array($parts['path'] ?? '', ['', '/'], true);
+    }
+
+    /**
+     * Tries the submitted credentials. Reuses the current connection when nothing changed
+     * (purging would drop an open transaction); otherwise reconfigures the default connection
+     * and restores the previous settings on failure.
+     *
+     * @param  array{host: string, port: string, database: string, username: string, password: string}  $values
+     */
+    private function connect(array $values): ?string
+    {
+        $name = (string) config('database.default');
+        $key = "database.connections.$name";
+        $original = (array) config($key);
+
+        $same = true;
+        foreach ($values as $field => $value) {
+            if ((string) ($original[$field] ?? '') !== $value) {
+                $same = false;
+                break;
+            }
+        }
+
+        try {
+            if (! $same) {
+                config([$key => array_merge($original, $values, ['port' => (int) $values['port']])]);
+                DB::purge($name);
+            }
+            DB::connection($name)->getPdo();
+            DB::connection($name)->select('select 1');
+
+            return null;
+        } catch (Throwable $e) {
+            if (! $same) {
+                config([$key => $original]);
+                DB::purge($name);
+            }
+
+            return 'Veritabanına bağlanılamadı: '.$this->cleanDbMessage($e->getMessage(), $values['password']);
+        }
+    }
+
+    private function cleanDbMessage(string $message, string $password): string
+    {
+        if ($password !== '') {
+            $message = str_replace($password, '***', $message);
+        }
+        foreach (['(Connection:', 'SQL:'] as $marker) {
+            $pos = strpos($message, $marker);
+            if ($pos !== false) {
+                $message = substr($message, 0, $pos);
+            }
+        }
+        $message = trim(preg_replace('/\s+/', ' ', $message) ?? '');
+
+        return mb_substr($message, 0, 200);
+    }
+
+    private function envValue(EnvFileWriter $env, string $key): ?string
+    {
+        try {
+            return $env->get($key);
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /** Absolute, normalized media root (relative values are resolved against base_path()). */
+    private function mediaRoot(EnvFileWriter $env): string
+    {
+        $value = $this->envValue($env, 'MEDIA_ROOT');
+        if ($value === null || trim($value) === '') {
+            $value = (string) config('media.root');
+        }
+        $value = str_replace('\\', '/', trim($value));
+        if (! $this->isAbsolutePath($value)) {
+            $value = str_replace('\\', '/', base_path()).'/'.$value;
+        }
+
+        return $this->normalizePath($value);
+    }
+
+    private function isAbsolutePath(string $path): bool
+    {
+        return str_starts_with($path, '/') || preg_match('#^[A-Za-z]:/#', $path) === 1;
+    }
+
+    /** Collapses '.' and '..' segments without requiring the path to exist. */
+    private function normalizePath(string $path): string
+    {
+        $prefix = '';
+        if (preg_match('#^[A-Za-z]:/#', $path)) {
+            $prefix = substr($path, 0, 3);
+            $path = substr($path, 3);
+        } elseif (str_starts_with($path, '/')) {
+            $prefix = '/';
+            $path = ltrim($path, '/');
+        }
+
+        $segments = [];
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+            if ($segment === '..') {
+                array_pop($segments);
+
+                continue;
+            }
+            $segments[] = $segment;
+        }
+
+        return $prefix.implode('/', $segments);
+    }
+
+    private function rebuildCaches(): void
+    {
+        foreach (['config:clear', 'config:cache', 'route:cache', 'view:cache'] as $command) {
+            try {
+                Artisan::call($command);
+            } catch (Throwable) {
+                // Best effort: the next deploy caches again.
+            }
+        }
+    }
+
+    private function blocked(string $status): Response
+    {
+        return response()->view('install.index', [
+            'defaults' => [],
+            'errors' => [],
+            'blocked' => $status,
+            'remaining' => null,
+        ], 422);
+    }
+
+    /** Re-renders the form with the submitted values, never the passwords. */
+    private function formError(Request $request, array $input, array $errors): Response
+    {
+        $defaults = $this->defaults($request);
+        foreach (['dbHost', 'dbPort', 'dbDatabase', 'dbUsername', 'appUrl', 'adminName', 'adminEmail'] as $field) {
+            $defaults[$field] = $input[$field];
+        }
+
+        return response()->view('install.index', [
+            'defaults' => $defaults,
+            'errors' => $errors,
+            'blocked' => null,
+            'remaining' => SetupCode::remainingAttempts(),
+        ], 422);
+    }
+
+    /** Origin (or Referer) scheme and host must equal those the request was made to. */
     private function originMatches(Request $request): bool
     {
         $source = $request->headers->get('Origin') ?: $request->headers->get('Referer');
@@ -50,13 +361,16 @@ class InstallController extends Controller
         if (! is_array($parts) || empty($parts['host'])) {
             return false;
         }
+        $scheme = $request->getScheme();
+        if (strtolower($parts['scheme'] ?? '') !== $scheme) {
+            return false;
+        }
         $host = strtolower($parts['host']);
         if (str_contains($host, ':')) {
             $host = '['.trim($host, '[]').']';
         }
-        $scheme = $request->getScheme();
-        $port = $parts['port'] ?? (($parts['scheme'] ?? $scheme) === 'https' ? 443 : 80);
         $defaultPort = $scheme === 'https' ? 443 : 80;
+        $port = $parts['port'] ?? $defaultPort;
         $origin = $host.($port === $defaultPort ? '' : ':'.$port);
 
         return $origin === strtolower($request->getHttpHost());
