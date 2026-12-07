@@ -22,7 +22,7 @@ final class MediaUploadController extends Controller
     private function upload(Request $r,string $category,string $permission):JsonResponse
     {
         $admin=$r->user();if(!$admin instanceof AdminUser||!$admin->isActive)return $this->error('Oturum açmanız gerekiyor.',401);if(!$this->permissions->allows($admin,$permission))return $this->error('Bu işlem için yetkiniz yok.',403);if(!$this->originAllowed($r))return $this->error('Geçersiz istek kaynağı.',403);$file=$r->file('file');if(!$file)return $this->error('Görsel dosyası gereklidir.',400);
-        try{$stored=$this->uploads->store($file,$category);return response()->json(['success'=>true,'imageUrl'=>$stored['imageUrl']]);}catch(RuntimeException $e){return $this->error($e->getMessage(),400);}catch(Throwable){return $this->error('Görsel yüklenemedi.',500);}
+        try{$stored=$this->uploads->store($file,$category);return response()->json(['success'=>true,'imageUrl'=>$stored['imageUrl']]);}catch(RuntimeException $e){return $this->error($e->getMessage(),400);}catch(Throwable $e){report($e);return $this->error('Görsel yüklenemedi.',500);}
     }
     private function originAllowed(Request $r): bool
     {
