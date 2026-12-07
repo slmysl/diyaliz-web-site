@@ -244,7 +244,7 @@ class InstallerHttpTest extends TestCase
         $media = (string) $env->get('MEDIA_ROOT');
         $this->assertMatchesRegularExpression('#^(/|[A-Za-z]:[\\\\/])#', $media);
         $this->assertStringNotContainsString('..', $media);
-        $this->assertStringEndsWith('public/uploads', str_replace('\\', '/', $media));
+        $this->assertStringEndsWith('/backend/storage/app/uploads', str_replace('\\', '/', $media));
         $content = file_get_contents($this->envPath);
         $this->assertStringContainsString("SESSION_COOKIE=diyaliz_admin_session\n", $content);
         $this->assertStringContainsString("GEMINI_MODEL=gemini-3.5-flash-lite\n", $content);
