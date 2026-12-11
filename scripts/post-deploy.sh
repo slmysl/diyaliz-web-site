@@ -89,6 +89,17 @@ run_composer() {
         return
     fi
     say "PHP bağımlılıkları (composer install)"
+    # aaPanel deploy kancası HOME tanımlamadan çalışır; composer HOME veya COMPOSER_HOME olmadan durur.
+    if [[ -z "${HOME:-}" && -z "${COMPOSER_HOME:-}" ]]; then
+        HOME="$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6 || true)"
+        if [[ -n "$HOME" && -d "$HOME" ]]; then
+            export HOME
+        else
+            unset HOME
+            export COMPOSER_HOME="${TMPDIR:-/tmp}/composer-home"
+            mkdir -p "$COMPOSER_HOME"
+        fi
+    fi
     COMPOSER_ARGS=(install --no-dev --optimize-autoloader --no-interaction --no-progress)
     # composer bir PHAR ise seçilen PHP ile çalıştır; değilse (kabuk sarmalayıcı) doğrudan çağır.
     if head -c 200 "$COMPOSER_BIN" 2>/dev/null | grep -q 'php'; then
