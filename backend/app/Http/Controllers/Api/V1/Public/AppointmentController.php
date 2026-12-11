@@ -67,7 +67,11 @@ final class AppointmentController extends Controller
         if ($preferredDate < now('UTC')->toDateString()) {
             return $this->error('Geçmiş bir tarih için talep oluşturamazsınız.', 400);
         }
-        if (! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $preferredTime)) {
+        // Saat isteğe bağlıdır: site formu yalnızca gün sorar, saat telefonda netleştirilir.
+        if (array_key_exists('preferredTime', $data) && $data['preferredTime'] !== null && ! is_string($data['preferredTime'])) {
+            return $this->error('Lütfen geçerli bir saat seçin.', 400);
+        }
+        if ($preferredTime !== '' && ! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $preferredTime)) {
             return $this->error('Lütfen geçerli bir saat seçin.', 400);
         }
         if (array_key_exists('message', $data) && ! is_string($data['message'])) {

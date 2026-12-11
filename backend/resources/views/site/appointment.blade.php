@@ -28,11 +28,12 @@
             <div>
                 <label class="block text-sm font-semibold text-slate-700">Tercih Edilen Tarih *</label>
                 <input type="date" name="preferredDate" required min="{{ date('Y-m-d') }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm">
+                <p class="mt-1 text-xs text-slate-500">Randevu saatiniz, ekibimiz sizi aradığında birlikte netleştirilecektir.</p>
             </div>
         </div>
         <div>
             <label class="block text-sm font-semibold text-slate-700">Notunuz</label>
-            <textarea name="notes" rows="3" placeholder="Seans tercihiniz, misafir hasta bilgisi vb." class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm"></textarea>
+            <textarea name="message" rows="3" maxlength="1000" placeholder="Seans tercihiniz, misafir hasta bilgisi vb." class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm"></textarea>
         </div>
         <button type="submit" class="w-full rounded-full bg-[color:var(--brand)] px-6 py-3 text-sm font-bold text-white transition hover:bg-[color:var(--brand-dark)]">Randevu Talebi Gönder</button>
     </form>
@@ -49,6 +50,7 @@ document.getElementById('appointment-form')?.addEventListener('submit', async (e
     status.textContent = 'Talebiniz gönderiliyor...';
     status.classList.remove('hidden');
     const payload = Object.fromEntries(new FormData(form).entries());
+    if (!payload.message?.trim()) delete payload.message; // API boş notu reddeder; isteğe bağlı alan boşsa gönderilmez
     try {
         const res = await fetch('/api/appointments', {
             method: 'POST',
